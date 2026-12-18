@@ -631,7 +631,7 @@
           <!-- TAB 2 -->
           <div id="view-mutasi" class="hidden space-y-4">
             <div class="flex justify-between items-center">
-              <p class="text-xs text-slate-500">Menampilkan seluruh catatan barang masuk, keluar pesanan, dan pengambilan pekerja.</p>
+              <p class="text-xs text-slate-500">Menampilkan seluruh catatan barang masuk, keluar pesanan, dan pengambilan pekerja (terbaru di atas).</p>
               <button onclick="syncFromSpreadsheet(true)" class="text-xs text-amber-600 hover:underline font-semibold"><i class="fas fa-sync-alt mr-1"></i> Refresh Data Sheets</button>
             </div>
             <div>
@@ -1165,6 +1165,47 @@
       const ITEMS_PER_PAGE = 5;
       const paginationState = { stock: 1, history: 1, finance: 1, orders: 1, workerDone: 1, rmPaid: 1, rmLogs: 1, buyerNotes: 1, users: 1 };
 
+      function parseIdDateTime(raw) {
+        if (!raw) return 0;
+        if (typeof raw === 'number') return raw;
+        const s = String(raw).trim();
+        const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[,\s]+(\d{1,2})[:.](\d{1,2})(?:[:.](\d{1,2}))?)?/);
+        if (m) {
+          const day = parseInt(m[1], 10);
+          const month = parseInt(m[2], 10) - 1;
+          const year = parseInt(m[3], 10);
+          const hour = parseInt(m[4] || '0', 10);
+          const min = parseInt(m[5] || '0', 10);
+          const sec = parseInt(m[6] || '0', 10);
+          const ts = new Date(year, month, day, hour, min, sec).getTime();
+          if (!Number.isNaN(ts)) return ts;
+        }
+        const isoTs = Date.parse(s);
+        return Number.isNaN(isoTs) ? 0 : isoTs;
+      }
+
+      function sortNewestFirst(list, getTimeFn, getIdFn) {
+        if (!Array.isArray(list)) return [];
+        return [...list].sort((a, b) => {
+          const ta = parseIdDateTime(getTimeFn ? getTimeFn(a) : '');
+          const tb = parseIdDateTime(getTimeFn ? getTimeFn(b) : '');
+          if (tb !== ta) return tb - ta;
+          const ia = String(getIdFn ? getIdFn(a) : '');
+          const ib = String(getIdFn ? getIdFn(b) : '');
+          return ib.localeCompare(ia, 'id', { numeric: true });
+        });
+      }
+
+      function normalizeAllHistoriesNewestFirst() {
+        inventoryLogs = sortNewestFirst(inventoryLogs, l => l.time, l => `${l.productName}-${l.qty}`);
+        financeLogs = sortNewestFirst(financeLogs, l => l.time, l => `${l.type}-${l.amount}`);
+        redMoneyLogs = sortNewestFirst(redMoneyLogs, l => l.time, l => `${l.type}-${l.amount}`);
+        ordersQueue = sortNewestFirst(ordersQueue, o => o.confirmedAt || o.orderTime, o => o.orderId);
+        workerTasks = sortNewestFirst(workerTasks, w => w.paidAt || w.completedAt || w.pickupTime, w => w.taskId);
+        buyerOrderNotes = sortNewestFirst(buyerOrderNotes, n => n.confirmedAt || n.createdTime, n => n.noteId);
+        registeredUsers = sortNewestFirst(registeredUsers, u => u.createdAt, u => u.userId);
+      }
+
       function getPaginatedSlice(list, stateKey) {
         const totalItems = Array.isArray(list) ? list.length : 0;
         const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
@@ -1243,6 +1284,7 @@
       };
 
       function saveLocalCache() {
+        normalizeAllHistoriesNewestFirst();
         localStorage.setItem('blogger_drink_products', JSON.stringify(products));
         localStorage.setItem('blogger_drink_logs', JSON.stringify(inventoryLogs));
         localStorage.setItem('mugen_finance_logs', JSON.stringify(financeLogs));
@@ -1421,8 +1463,9 @@
         const unpaidGroups = getWeeklyUnpaidWorkerGroups();
         const totalUnpaidSalary = unpaidGroups.reduce((sum, g) => sum + g.totalSalary, 0);
         const waktu = new Date().toLocaleString('id-ID');
-        const recentTxText = financeLogs.slice(0, 5).length > 0
-          ? financeLogs.slice(0, 5).map(tx => `• \`${tx.time}\` | **${tx.type === 'MASUK' ? '+' : '-'}${formatRupiah(tx.amount)}** (${tx.pj || '-'}) — ${tx.note}`).join('\n')
+        const sortedFin = sortNewestFirst(financeLogs, l => l.time, l => `${l.type}-${l.amount}`);
+        const recentTxText = sortedFin.slice(0, 5).length > 0
+          ? sortedFin.slice(0, 5).map(tx => `• \`${tx.time}\` | **${tx.type === 'MASUK' ? '+' : '-'}${formatRupiah(tx.amount)}** (${tx.pj || '-'}) — ${tx.note}`).join('\n')
           : "_Belum ada riwayat mutasi kas utama._";
 
         const ok = await sendToDiscord({
@@ -1485,7 +1528,7 @@
             grp.taskCount += 1; grp.totalGross += Number(w.grossTotal) || 0; grp.totalSalary += Number(w.salaryAmount) || 0; grp.itemsSummary.push(`${w.productName} (${w.soldQty || w.qty}x)`);
           }
         });
-        return Array.from(map.values()).reverse();
+        return sortNewestFirst(Array.from(map.values()), g => g.paidAt, g => g.workerName);
       }
 
       function getRedMoneyDiscordWebhook(type) {
@@ -1587,7 +1630,7 @@
             orderMap.set(so.orderId, { ...localExisting, ...so, grandTotal: Number(so.grandTotal) || 0, items: Array.isArray(so.items) ? so.items : (localExisting ? localExisting.items : []) });
           }
         });
-        ordersQueue = Array.from(orderMap.values());
+        ordersQueue = sortNewestFirst(Array.from(orderMap.values()), o => o.confirmedAt || o.orderTime, o => o.orderId);
       }
 
       function mergeBuyerOrderNotes(serverNotes) {
@@ -1601,7 +1644,7 @@
             noteMap.set(sn.noteId, { ...localExisting, ...sn, qty: Number(sn.qty) || 1, totalPrice: Number(sn.totalPrice) || 0 });
           }
         });
-        buyerOrderNotes = Array.from(noteMap.values());
+        buyerOrderNotes = sortNewestFirst(Array.from(noteMap.values()), n => n.confirmedAt || n.createdTime, n => n.noteId);
       }
 
       function mergeWorkerTasks(serverWorkers) {
@@ -1626,7 +1669,7 @@
             });
           }
         });
-        workerTasks = Array.from(taskMap.values());
+        workerTasks = sortNewestFirst(Array.from(taskMap.values()), w => w.paidAt || w.completedAt || w.pickupTime, w => w.taskId);
       }
 
       function mergeWorkerCatalog(serverCatalog) {
@@ -1683,6 +1726,7 @@
                 if (fresh) currentUser = fresh;
               }
             }
+            normalizeAllHistoriesNewestFirst();
             if (data.financeSummary) serverFinanceSummary = { totalIn: Number(data.financeSummary.totalIn) || 0, totalOut: Number(data.financeSummary.totalOut) || 0, balance: Number(data.financeSummary.balance) || 0 };
             if (data.redMoneySummary) serverRedMoneySummary = { totalIn: Number(data.redMoneySummary.totalIn) || 0, totalOut: Number(data.redMoneySummary.totalOut) || 0, balance: Number(data.redMoneySummary.balance) || 0 };
             saveLocalCache(); updateLastOrderButton(); renderCategoryButtons(); renderProducts();
@@ -1847,8 +1891,8 @@
         updateBuyerNoteBadges(); populateBuyerNoteProductDropdown();
         const pendingList = _d.getElementById('bn-pending-list'), historyTable = _d.getElementById('bn-history-table');
         if (!pendingList || !historyTable) return;
-        const pendingNotes = buyerOrderNotes.filter(n => n.status === "MENUNGGU_KONFIRMASI");
-        const historyNotes = buyerOrderNotes.filter(n => n.status !== "MENUNGGU_KONFIRMASI");
+        const pendingNotes = sortNewestFirst(buyerOrderNotes.filter(n => n.status === "MENUNGGU_KONFIRMASI"), n => n.createdTime, n => n.noteId);
+        const historyNotes = sortNewestFirst(buyerOrderNotes.filter(n => n.status !== "MENUNGGU_KONFIRMASI"), n => n.confirmedAt || n.createdTime, n => n.noteId);
         pendingList.innerHTML = pendingNotes.length === 0
           ? `<div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs">Belum ada catatan pesanan menunggu konfirmasi.</div>`
           : pendingNotes.map(n => `<div class="bg-white border border-teal-200 rounded-xl p-4 shadow-xs flex flex-col md:flex-row justify-between gap-4"><div class="space-y-1"><div class="flex flex-wrap items-center gap-2"><span class="font-mono text-xs font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded">${n.noteId}</span><span class="font-bold text-sm text-slate-800">${n.groupName}</span><span class="text-[11px] font-semibold bg-slate-800 text-white px-2 py-0.5 rounded">PJ: ${n.pj}</span></div><p class="text-xs text-slate-700">${n.itemName} (${n.qty} pcs) • ${n.createdTime}</p></div><div class="flex items-center gap-2"><span class="font-bold text-teal-700 mr-2">${formatRupiah(n.totalPrice)}</span><button onclick="rejectBuyerOrderNote('${n.noteId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Batal</button><button onclick="confirmBuyerOrderNote('${n.noteId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">Konfirmasi &amp; Masuk Kas</button></div></div>`).join('');
@@ -1972,7 +2016,7 @@
 
       function renderActiveWorkersInModal() {
         const container = _d.getElementById('modal-active-workers-list'); if (!container) return;
-        const activeList = workerTasks.filter(w => w.status === "SEDANG_BERJALAN"); updateWorkerBadges();
+        const activeList = sortNewestFirst(workerTasks.filter(w => w.status === "SEDANG_BERJALAN"), w => w.pickupTime, w => w.taskId); updateWorkerBadges();
         container.innerHTML = activeList.length === 0 ? `<p class="text-xs text-slate-400 text-center py-3">Belum ada pekerja yang sedang membawa barang.</p>` : activeList.map(w => `<div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs"><div><p class="font-bold text-slate-800">${w.workerName} <span class="font-mono text-[10px] text-indigo-600">(${w.taskId})</span></p><p class="text-slate-600">${w.productName} <strong>x${w.qty}</strong> • Gaji: <span class="text-emerald-700 font-bold">+${formatRupiah(w.salaryAmount)}</span></p></div><span class="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded text-[10px]">BERJALAN</span></div>`).join('');
       }
 
@@ -1996,7 +2040,7 @@
           if (wcIndex === -1 || (Number(workerCatalog[wcIndex].stock) || 0) < qty) { alert("⚠️ Stok tidak cukup!"); return; }
           const wcItem = workerCatalog[wcIndex];
           itemId = wcItem.id; itemName = wcItem.name; unitPrice = wcItem.price; displayProductName = `${wcItem.name} [Jualan Pekerja]`;
-          workerCatalog[wcIndex].stock = (Number(wcItem.stock) || 0) - qty; sisaStok = workerCatalog[wcIndex].stock;
+          workerCatalog[wcIndex].stock = (Number(workerCatalog[wcIndex].stock) || 0) - qty; sisaStok = workerCatalog[wcIndex].stock;
         } else if (isWarehouseProd) {
           prodIndex = products.findIndex(p => p.id === selectedVal.replace("PROD:", ""));
           if (prodIndex === -1 || products[prodIndex].stock < qty) { alert("⚠️ Stok gudang tidak cukup!"); return; }
@@ -2249,9 +2293,10 @@
         updateWorkerBadges(); renderWorkerCatalogTable();
         const activeContainer = _d.getElementById('admin-active-workers-list'), completedTable = _d.getElementById('admin-completed-workers-table');
         if (!activeContainer || !completedTable) return;
-        const activeTasks = workerTasks.filter(w => w.status === "SEDANG_BERJALAN"), finishedTasks = workerTasks.filter(w => w.status !== "SEDANG_BERJALAN");
+        const activeTasks = sortNewestFirst(workerTasks.filter(w => w.status === "SEDANG_BERJALAN"), w => w.pickupTime, w => w.taskId);
+        const finishedTasks = sortNewestFirst(workerTasks.filter(w => w.status !== "SEDANG_BERJALAN"), w => w.paidAt || w.completedAt || w.pickupTime, w => w.taskId);
         activeContainer.innerHTML = activeTasks.length === 0 ? `<div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs">Tidak ada pekerja yang sedang membawa barang.</div>` : activeTasks.map(w => `<div class="bg-white border border-indigo-200 rounded-xl p-4 shadow-xs flex flex-col md:flex-row justify-between gap-4"><div class="space-y-1"><div class="flex flex-wrap items-center gap-2"><span class="font-mono text-xs font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">${w.taskId}</span><span class="font-bold text-sm text-slate-800">${w.workerName}</span><span class="text-[11px] font-semibold bg-slate-800 text-white px-2 py-0.5 rounded">PJ: ${w.pj}</span></div><p class="text-xs text-slate-700 font-semibold">${w.productName} (${w.qty} pcs) • Setoran: ${formatRupiah(w.grossTotal)}</p></div><div class="flex items-center gap-2"><button onclick="adminCancelWorkerTask('${w.taskId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">Batal</button><button id="btn-complete-worker-${w.taskId}" onclick="adminCompleteWorkerTask('${w.taskId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-700 hover:bg-rose-800 text-white">Konfirmasi Setoran</button></div></div>`).join('');
-        const filteredWorker = filterHistoryList(finishedTasks, 'workerDone', w => `${w.taskId} ${w.workerName} ${w.productName} ${w.status} ${w.salaryStatus || ''}`, w => w.completedAt || w.pickupTime);
+        const filteredWorker = filterHistoryList(finishedTasks, 'workerDone', w => `${w.taskId} ${w.workerName} ${w.productName} ${w.status} ${w.salaryStatus || ''}`, w => w.paidAt || w.completedAt || w.pickupTime);
         const pgWorker = getPaginatedSlice(filteredWorker, 'workerDone');
         completedTable.innerHTML = filteredWorker.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Tidak ada riwayat pekerja.</td></tr>` : pgWorker.slice.map(w => {
           const isDone = w.status === "SELESAI", isPaid = w.salaryStatus === "SUDAH_DIBAYAR", isRejected = w.salaryStatus === "DITOLAK";
@@ -2285,7 +2330,8 @@
         }
         const rmTable = _d.getElementById('admin-red-money-table');
         if (rmTable) {
-          const filteredRmLogs = filterHistoryList(redMoneyLogs, 'rmLogs', l => `${l.type} ${l.amount} ${l.pj} ${l.note}`, l => l.time);
+          const sortedRmLogs = sortNewestFirst(redMoneyLogs, l => l.time, l => `${l.type}-${l.amount}`);
+          const filteredRmLogs = filterHistoryList(sortedRmLogs, 'rmLogs', l => `${l.type} ${l.amount} ${l.pj} ${l.note}`, l => l.time);
           const pgRmLogs = getPaginatedSlice(filteredRmLogs, 'rmLogs');
           rmTable.innerHTML = filteredRmLogs.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Tidak ada mutasi Bank Uang Merah.</td></tr>` : pgRmLogs.slice.map(log => `<tr><td class="p-3 text-xs">${log.time}</td><td class="p-3 text-center text-xs font-bold">${log.type}</td><td class="p-3 text-right text-xs font-bold">${formatRupiah(log.amount)}</td><td class="p-3 text-right font-mono text-xs">${formatRupiah(log.endingBalance || 0)}</td><td class="p-3 text-xs">${log.pj || '-'}</td><td class="p-3 text-xs">${log.note}</td></tr>`).join('');
           renderPaginationControls('pag-rm-logs', 'rmLogs', pgRmLogs.totalItems, pgRmLogs.totalPages, pgRmLogs.currentPage, 'redMoney');
@@ -2444,7 +2490,8 @@
         updatePendingOrderBadges();
         const pendingContainer = _d.getElementById('admin-pending-orders-list'), processedTable = _d.getElementById('admin-processed-orders-table');
         if (!pendingContainer || !processedTable) return;
-        const pendingOrders = ordersQueue.filter(o => o.status === "MENUNGGU_KONFIRMASI"), processedOrders = ordersQueue.filter(o => o.status !== "MENUNGGU_KONFIRMASI");
+        const pendingOrders = sortNewestFirst(ordersQueue.filter(o => o.status === "MENUNGGU_KONFIRMASI"), o => o.orderTime, o => o.orderId);
+        const processedOrders = sortNewestFirst(ordersQueue.filter(o => o.status !== "MENUNGGU_KONFIRMASI"), o => o.confirmedAt || o.orderTime, o => o.orderId);
         pendingContainer.innerHTML = pendingOrders.length === 0 ? `<div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs">Tidak ada antrian pesanan baru.</div>` : pendingOrders.map(o => `<div class="bg-white border border-amber-200 rounded-xl p-4 shadow-xs flex flex-col md:flex-row justify-between gap-4"><div class="space-y-1"><div class="flex flex-wrap items-center gap-2"><span class="font-mono text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">${o.orderId}</span><span class="font-bold text-sm">${o.custName}</span><span class="text-[11px] font-semibold bg-slate-800 text-white px-2 py-0.5 rounded">PJ: ${o.custPayment || '-'}</span></div><p class="text-xs text-slate-600">${(o.items || []).map(i => `${i.name} x${i.qty}`).join(', ')}</p></div><div class="flex items-center gap-2"><span class="font-bold text-amber-600 mr-2">${formatRupiah(o.grandTotal)}</span><button onclick="adminRejectOrder('${o.orderId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Tolak</button><button id="btn-confirm-ord-${o.orderId}" onclick="adminConfirmOrder('${o.orderId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">Konfirmasi &amp; Masuk Kas</button></div></div>`).join('');
         const filteredOrders = filterHistoryList(processedOrders, 'orders', o => `${o.orderId} ${o.custName} ${o.custPayment || ''} ${o.status}`, o => o.confirmedAt || o.orderTime);
         const pgOrders = getPaginatedSlice(filteredOrders, 'orders');
@@ -2505,7 +2552,8 @@
         }
         const historyTable = _d.getElementById('admin-history-table');
         if (historyTable) {
-          const filteredHistory = filterHistoryList(inventoryLogs, 'history', l => `${l.productName} ${l.type} ${l.note || ''}`, l => l.time);
+          const sortedLogs = sortNewestFirst(inventoryLogs, l => l.time, l => `${l.productName}-${l.qty}`);
+          const filteredHistory = filterHistoryList(sortedLogs, 'history', l => `${l.productName} ${l.type} ${l.note || ''}`, l => l.time);
           const pgHistory = getPaginatedSlice(filteredHistory, 'history');
           historyTable.innerHTML = filteredHistory.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Tidak ada riwayat stok.</td></tr>` : pgHistory.slice.map(log => `<tr><td class="p-3 text-xs">${log.time}</td><td class="p-3 font-semibold text-xs">${log.productName}</td><td class="p-3 text-center text-xs font-bold">${log.type}</td><td class="p-3 text-center text-xs font-bold">${log.qty}</td><td class="p-3 text-center font-mono text-xs">${log.endingStock}</td><td class="p-3 text-xs">${log.note}</td></tr>`).join('');
           renderPaginationControls('pag-history', 'history', pgHistory.totalItems, pgHistory.totalPages, pgHistory.currentPage, 'adminData');
@@ -2520,7 +2568,8 @@
         if (_d.getElementById('fin-balance')) _d.getElementById('fin-balance').innerText = formatRupiah(summary.balance);
         if (_d.getElementById('fin-tx-count')) _d.getElementById('fin-tx-count').innerText = `${financeLogs.length} Transaksi`;
         const finTable = _d.getElementById('admin-finance-table'); if (!finTable) return;
-        const filteredFinance = filterHistoryList(financeLogs, 'finance', l => `${l.type} ${l.amount} ${l.pj} ${l.note || ''}`, l => l.time);
+        const sortedFin = sortNewestFirst(financeLogs, l => l.time, l => `${l.type}-${l.amount}`);
+        const filteredFinance = filterHistoryList(sortedFin, 'finance', l => `${l.type} ${l.amount} ${l.pj} ${l.note || ''}`, l => l.time);
         const pgFinance = getPaginatedSlice(filteredFinance, 'finance');
         finTable.innerHTML = filteredFinance.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Tidak ada mutasi keuangan.</td></tr>` : pgFinance.slice.map(log => `<tr><td class="p-3 text-xs">${log.time}</td><td class="p-3 text-center text-xs font-bold">${log.type}</td><td class="p-3 text-right text-xs font-bold">${formatRupiah(log.amount)}</td><td class="p-3 text-right font-mono text-xs">${formatRupiah(log.endingBalance || 0)}</td><td class="p-3 text-xs">${log.pj || '-'}</td><td class="p-3 text-xs">${log.note}</td></tr>`).join('');
         renderPaginationControls('pag-finance', 'finance', pgFinance.totalItems, pgFinance.totalPages, pgFinance.currentPage, 'finance');
@@ -2535,124 +2584,141 @@
         await pushToSpreadsheet({ action: "sync_finance", newFinanceLogs: [entry], financeSummary: updatedSummary });
         await sendFinanceDiscordReport({ type, pj, amount, prevBalance: prevSummary.balance, newBalance: updatedSummary.balance, note });
         _d.getElementById('fin-amount-input').value = ''; _d.getElementById('fin-note-input').value = '';
+        alert("✅ Mutasi kas tercatat!");
       };
 
       _w.submitManualStock = async function() {
-        const prodId = _d.getElementById('inv-product-select').value, type = _d.getElementById('inv-type-select').value, qty = parseInt(_d.getElementById('inv-qty-input').value), note = _d.getElementById('inv-note-input').value.trim() || (type === 'MASUK' ? 'Restock Manual' : 'Pengeluaran Manual');
-        if (!qty || qty <= 0) { alert("Masukkan jumlah minimal 1!"); return; }
-        const prodIndex = products.findIndex(p => p.id === prodId); if (prodIndex === -1) return;
-        const stokAwal = products[prodIndex].stock; if (type === 'KELUAR' && stokAwal < qty) { alert("Stok tidak mencukupi!"); return; }
-        products[prodIndex].stock = type === 'MASUK' ? stokAwal + qty : stokAwal - qty;
-        const sisaStok = products[prodIndex].stock, waktuMutasi = new Date().toLocaleString('id-ID');
-        const logEntry = { time: waktuMutasi, productName: products[prodIndex].name, type, qty, endingStock: sisaStok, note };
-        inventoryLogs.unshift(logEntry); saveLocalCache();
-        await pushToSpreadsheet({ action: "sync_transaction", updatedProducts: [{ id: prodId, stock: sisaStok }], newLogs: [logEntry] });
-        renderProducts(); renderAdminData();
+        const prodId = _d.getElementById('inv-product-select').value, type = _d.getElementById('inv-type-select').value, qty = parseInt(_d.getElementById('inv-qty-input').value), note = _d.getElementById('inv-note-input').value.trim() || "Penyesuaian manual";
+        if (!qty || qty <= 0) { alert("Masukkan jumlah!"); return; }
+        const idx = products.findIndex(p => p.id === prodId); if (idx === -1) return;
+        if (type === "KELUAR" && products[idx].stock < qty) { alert("Stok tidak cukup!"); return; }
+        products[idx].stock = type === "MASUK" ? products[idx].stock + qty : products[idx].stock - qty;
+        const waktu = new Date().toLocaleString('id-ID'), logEntry = { time: waktu, productName: products[idx].name, type, qty, endingStock: products[idx].stock, note };
+        inventoryLogs.unshift(logEntry); saveLocalCache(); renderProducts(); renderAdminData();
+        await pushToSpreadsheet({ action: "sync_manual_stock", updatedProducts: [{ id: prodId, stock: products[idx].stock }], newLogs: [logEntry] });
+        await sendToDiscord({ title: type === "MASUK" ? "📥 STOK BARANG MASUK" : "📤 STOK BARANG KELUAR", color: type === "MASUK" ? 5763719 : 15548997, fields: [{ name: "Barang", value: `${products[idx].name} (${qty} pcs)`, inline: true }, { name: "Sisa Stok", value: `${products[idx].stock} pcs`, inline: true }, { name: "PJ / Ket", value: note, inline: false }] }, type === "MASUK" ? STORE_CONFIG.discordMasukWebhookUrl : STORE_CONFIG.discordKeluarWebhookUrl);
         _d.getElementById('inv-qty-input').value = ''; _d.getElementById('inv-note-input').value = '';
       };
 
-      // Auth & Users
+      // Auth & Akun Pembeli
       function updateUserAuthUI() {
-        const authScreen = _d.getElementById('auth-screen'), storeApp = _d.getElementById('store-app'), label = _d.getElementById('nav-auth-label');
-        const pendingCount = registeredUsers.filter(u => u.status === "PENDING").length;
-        const tabUsersBadge = _d.getElementById('tab-pending-users-badge');
-        if (tabUsersBadge) { if (pendingCount > 0) { tabUsersBadge.innerText = pendingCount; tabUsersBadge.classList.remove('hidden'); } else tabUsersBadge.classList.add('hidden'); }
-        const isVerifiedUser = currentUser && currentUser.status === "APPROVED";
-        if (isVerifiedUser) {
-          if (authScreen) authScreen.classList.add('hidden'); if (storeApp) storeApp.classList.remove('hidden');
-          if (label) label.innerText = currentUser.name.split(' ')[0];
-          const cn = _d.getElementById('cust-name'), cp = _d.getElementById('cust-phone');
-          if (cn && !cn.value) cn.value = currentUser.name; if (cp && !cp.value) cp.value = currentUser.phone;
-        } else {
-          if (currentUser && currentUser.status !== "APPROVED") { currentUser = null; localStorage.removeItem('mugen_current_user'); }
-          if (authScreen) authScreen.classList.remove('hidden'); if (storeApp) storeApp.classList.add('hidden');
-        }
+        const authScreen = _d.getElementById('auth-screen'), storeApp = _d.getElementById('store-app'), navLabel = _d.getElementById('nav-auth-label');
+        const isLoggedInApproved = currentUser && currentUser.status === "APPROVED";
+        if (isLoggedInApproved) { authScreen.classList.add('hidden'); storeApp.classList.remove('hidden'); if (navLabel) navLabel.innerText = currentUser.name.split(' ')[0] || 'Akun'; }
+        else { authScreen.classList.remove('hidden'); storeApp.classList.add('hidden'); }
+        const pendingUsersCount = registeredUsers.filter(u => u.status === "PENDING").length, badge = _d.getElementById('tab-pending-users-badge');
+        if (badge) { if (pendingUsersCount > 0) { badge.innerText = pendingUsersCount; badge.classList.remove('hidden'); } else badge.classList.add('hidden'); }
+        updatePendingOrderBadges();
       }
 
-      _w.openProfileModal = function() { if (!currentUser || currentUser.status !== "APPROVED") return; _d.getElementById('prof-name').innerText = currentUser.name; _d.getElementById('prof-username').innerText = currentUser.username; _d.getElementById('prof-phone').innerText = currentUser.phone; _d.getElementById('prof-status').innerHTML = `<span class="text-emerald-600 font-bold">AKTIF (DI-ACC)</span>`; _d.getElementById('profile-modal').classList.remove('hidden'); _d.getElementById('profile-modal').classList.add('flex'); };
-      _w.closeProfileModal = function() { _d.getElementById('profile-modal').classList.add('hidden'); _d.getElementById('profile-modal').classList.remove('flex'); };
-      _w.switchAuthTab = function(mode) { const isLogin = mode === 'login'; _d.getElementById('auth-form-login').classList.toggle('hidden', !isLogin); _d.getElementById('auth-form-register').classList.toggle('hidden', isLogin); _d.getElementById('auth-tab-login').className = isLogin ? "py-2.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition" : "py-2.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition"; _d.getElementById('auth-tab-register').className = !isLogin ? "py-2.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition" : "py-2.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition"; };
-
-      _w.submitRegister = async function() {
-        const name = _d.getElementById('reg-name').value.trim(), phone = _d.getElementById('reg-phone').value.trim(), group = _d.getElementById('reg-group').value.trim() || "-", username = _d.getElementById('reg-username').value.trim().toLowerCase(), password = _d.getElementById('reg-password').value;
-        if (!name || !phone || !username || !password) { alert("⚠️ Lengkapi semua field wajib!"); return; }
-        if (registeredUsers.some(u => String(u.username || '').toLowerCase() === username)) { alert("⚠️ Username sudah terdaftar!"); return; }
-        const btn = _d.getElementById('btn-submit-register'); btn.disabled = true; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Mengirim...`;
-        const newUser = { userId: "USR-" + Math.floor(100000 + Math.random() * 900000), name, phone, group, username, password, status: "PENDING", createdAt: new Date().toLocaleString('id-ID') };
-        registeredUsers.unshift(newUser); saveLocalCache();
-        await pushToSpreadsheet({ action: "register_user", newUser, users: registeredUsers });
-        ['reg-name','reg-phone','reg-group','reg-username','reg-password'].forEach(id => _d.getElementById(id).value = '');
-        btn.disabled = false; btn.innerHTML = `Daftar &amp; Tunggu ACC Admin`;
-        alert("✅ Pendaftaran berhasil! Menunggu ACC Admin."); switchAuthTab('login');
+      _w.switchAuthTab = function(tab) {
+        const isLogin = tab === 'login';
+        _d.getElementById('auth-tab-login').className = isLogin ? "py-2.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition" : "py-2.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition";
+        _d.getElementById('auth-tab-register').className = !isLogin ? "py-2.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition" : "py-2.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition";
+        _d.getElementById('auth-form-login').classList.toggle('hidden', !isLogin);
+        _d.getElementById('auth-form-register').classList.toggle('hidden', isLogin);
       };
 
       _w.submitLogin = async function() {
-        const usernameInput = _d.getElementById('login-username').value.trim().toLowerCase(), passwordInput = _d.getElementById('login-password').value;
-        if (!usernameInput || !passwordInput) { alert("⚠️ Masukkan Username dan Password!"); return; }
-        let user = registeredUsers.find(u => (String(u.username || '').toLowerCase() === usernameInput || String(u.phone || '').toLowerCase() === usernameInput) && String(u.password) === passwordInput);
-        if (!user) { await syncFromSpreadsheet(true); user = registeredUsers.find(u => (String(u.username || '').toLowerCase() === usernameInput || String(u.phone || '').toLowerCase() === usernameInput) && String(u.password) === passwordInput); }
-        if (!user) { alert("❌ Username atau Password salah!"); return; }
-        if (user.status !== "APPROVED") { alert("⚠️ Akun masih PENDING / DITOLAK Admin."); return; }
-        currentUser = user; saveLocalCache(); updateUserAuthUI();
+        const userInput = (_d.getElementById('login-username').value || '').trim().toLowerCase(), passInput = (_d.getElementById('login-password').value || '').trim();
+        if (!userInput || !passInput) { alert("⚠️ Isi Username dan Password!"); return; }
+        let matched = registeredUsers.find(u => (String(u.username || '').toLowerCase() === userInput || String(u.phone || '').toLowerCase() === userInput) && String(u.password || '') === passInput);
+        if (!matched) {
+          await syncFromSpreadsheet(false);
+          matched = registeredUsers.find(u => (String(u.username || '').toLowerCase() === userInput || String(u.phone || '').toLowerCase() === userInput) && String(u.password || '') === passInput);
+        }
+        if (!matched) { alert("❌ Username/No IC atau Password salah!"); return; }
+        if (matched.status !== "APPROVED") { alert(`⏳ Akun Anda berstatus ${matched.status}. Hubungi Admin untuk ACC.`); return; }
+        currentUser = { ...matched }; saveLocalCache(); updateUserAuthUI(); renderCategoryButtons(); renderProducts();
       };
 
-      _w.logoutUser = function() { currentUser = null; cart = []; updateCartBadge(); localStorage.removeItem('mugen_current_user'); closeProfileModal(); updateUserAuthUI(); };
+      _w.submitRegister = async function() {
+        const name = (_d.getElementById('reg-name').value || '').trim(), phone = (_d.getElementById('reg-phone').value || '').trim(), group = (_d.getElementById('reg-group').value || '').trim() || "-", username = (_d.getElementById('reg-username').value || '').trim(), password = (_d.getElementById('reg-password').value || '').trim();
+        if (!name || !phone || !username || !password) { alert("⚠️ Lengkapi semua field wajib!"); return; }
+        if (registeredUsers.some(u => String(u.username || '').toLowerCase() === username.toLowerCase())) { alert("⚠️ Username sudah terdaftar!"); return; }
+        const btn = _d.getElementById('btn-submit-register'); btn.disabled = true; btn.innerText = "Mendaftarkan...";
+        const newUser = { userId: "USR-" + Math.floor(100000 + Math.random() * 900000), name, phone, group, username, password, status: "PENDING", createdAt: new Date().toLocaleString('id-ID'), approvedAt: "" };
+        registeredUsers.unshift(newUser); saveLocalCache();
+        const sheetOk = await pushToSpreadsheet({ action: "register_user", newUser, users: registeredUsers });
+        ['reg-name','reg-phone','reg-group','reg-username','reg-password'].forEach(id => _d.getElementById(id).value = '');
+        btn.disabled = false; btn.innerText = "Daftar & Tunggu ACC Admin";
+        alert(`✅ Pendaftaran terkirim! Status: PENDING.${sheetOk ? '' : ' (Lokal)'}`);
+        switchAuthTab('login');
+      };
+
+      _w.openProfileModal = function() {
+        if (!currentUser) return;
+        _d.getElementById('prof-name').innerText = currentUser.name || '-';
+        _d.getElementById('prof-username').innerText = currentUser.username || '-';
+        _d.getElementById('prof-phone').innerText = currentUser.phone || '-';
+        _d.getElementById('prof-status').innerText = currentUser.status || '-';
+        _d.getElementById('profile-modal').classList.remove('hidden'); _d.getElementById('profile-modal').classList.add('flex');
+      };
+
+      _w.closeProfileModal = function() { _d.getElementById('profile-modal').classList.add('hidden'); _d.getElementById('profile-modal').classList.remove('flex'); };
+      _w.logoutUser = function() { currentUser = null; localStorage.removeItem('mugen_current_user'); closeProfileModal(); updateUserAuthUI(); };
 
       _w.adminAddUser = async function() {
-        const name = _d.getElementById('admin-user-name').value.trim(), phone = _d.getElementById('admin-user-phone').value.trim(), group = _d.getElementById('admin-user-group').value.trim() || "-", username = _d.getElementById('admin-user-username').value.trim().toLowerCase(), password = _d.getElementById('admin-user-password').value, status = _d.getElementById('admin-user-status').value || 'APPROVED';
+        const name = (_d.getElementById('admin-user-name').value || '').trim(), phone = (_d.getElementById('admin-user-phone').value || '').trim(), group = (_d.getElementById('admin-user-group').value || '').trim() || "-", username = (_d.getElementById('admin-user-username').value || '').trim(), password = (_d.getElementById('admin-user-password').value || '').trim(), status = _d.getElementById('admin-user-status').value === "PENDING" ? "PENDING" : "APPROVED";
         if (!name || !phone || !username || !password) { alert("⚠️ Lengkapi Nama, No IC, Username, dan Password!"); return; }
-        if (registeredUsers.some(u => String(u.username || '').toLowerCase() === username)) { alert("⚠️ Username sudah terdaftar!"); return; }
-        const newUser = { userId: "USR-" + Math.floor(100000 + Math.random() * 900000), name, phone, group, username, password, status, createdAt: new Date().toLocaleString('id-ID') };
+        if (registeredUsers.some(u => String(u.username || '').toLowerCase() === username.toLowerCase())) { alert("⚠️ Username sudah ada!"); return; }
+        const btn = _d.getElementById('btn-admin-add-user'); btn.disabled = true; btn.innerText = "Menyimpan...";
+        const nowStr = new Date().toLocaleString('id-ID');
+        const newUser = { userId: "USR-" + Math.floor(100000 + Math.random() * 900000), name, phone, group, username, password, status, createdAt: nowStr, approvedAt: status === "APPROVED" ? nowStr : "" };
         registeredUsers.unshift(newUser); saveLocalCache(); renderAdminUsersTab();
-        await pushToSpreadsheet({ action: "register_user", newUser, users: registeredUsers });
+        await pushToSpreadsheet({ action: "admin_add_user", newUser, users: registeredUsers });
         ['admin-user-name','admin-user-phone','admin-user-group','admin-user-username','admin-user-password'].forEach(id => _d.getElementById(id).value = '');
+        btn.disabled = false; btn.innerHTML = `<i class='fas fa-plus mr-1'></i> Tambah`;
       };
 
-      _w.approveUserAccount = async function(username) {
-        const idx = registeredUsers.findIndex(u => u.username === username); if (idx === -1) return;
-        registeredUsers[idx].status = "APPROVED"; saveLocalCache(); renderAdminUsersTab();
-        await pushToSpreadsheet({ action: "update_user_status", username, status: "APPROVED", users: registeredUsers });
-      };
-
-      _w.rejectUserAccount = async function(username) {
-        const idx = registeredUsers.findIndex(u => u.username === username); if (idx === -1) return;
-        registeredUsers[idx].status = "REJECTED"; if (currentUser && currentUser.username === username) currentUser = null;
+      _w.approveUser = async function(userId) {
+        const idx = registeredUsers.findIndex(u => u.userId === userId); if (idx === -1) return;
+        registeredUsers[idx].status = "APPROVED"; registeredUsers[idx].approvedAt = new Date().toLocaleString('id-ID');
         saveLocalCache(); renderAdminUsersTab();
-        await pushToSpreadsheet({ action: "update_user_status", username, status: "REJECTED", users: registeredUsers });
+        await pushToSpreadsheet({ action: "approve_user", userId, status: "APPROVED", approvedAt: registeredUsers[idx].approvedAt, users: registeredUsers });
       };
 
-      _w.deleteUserAccount = async function(username) {
-        const idx = registeredUsers.findIndex(u => u.username === username); if (idx === -1) return;
-        if (!confirm(`Hapus akun "${registeredUsers[idx].name}"?`)) return;
-        registeredUsers.splice(idx, 1); if (currentUser && currentUser.username === username) currentUser = null;
+      _w.rejectUser = async function(userId) {
+        const idx = registeredUsers.findIndex(u => u.userId === userId); if (idx === -1) return;
+        if (!confirm(`Tolak/blokir akun "${registeredUsers[idx].name}"?`)) return;
+        registeredUsers[idx].status = "REJECTED";
         saveLocalCache(); renderAdminUsersTab();
-        await pushToSpreadsheet({ action: "delete_user", username, users: registeredUsers });
+        await pushToSpreadsheet({ action: "reject_user", userId, status: "REJECTED", users: registeredUsers });
+      };
+
+      _w.deleteUser = async function(userId) {
+        const idx = registeredUsers.findIndex(u => u.userId === userId); if (idx === -1) return;
+        if (!confirm(`Hapus permanen akun "${registeredUsers[idx].name}"?`)) return;
+        registeredUsers.splice(idx, 1); saveLocalCache(); renderAdminUsersTab();
+        await pushToSpreadsheet({ action: "delete_user", userId, users: registeredUsers });
       };
 
       function renderAdminUsersTab() {
-        updateUserAuthUI(); updatePendingOrderBadges();
+        updateUserAuthUI();
         const pendingList = _d.getElementById('admin-pending-users-list'), usersTable = _d.getElementById('admin-users-table');
         if (!pendingList || !usersTable) return;
-        const pendingUsers = registeredUsers.filter(u => u.status === "PENDING");
+        const pendingUsers = sortNewestFirst(registeredUsers.filter(u => u.status === "PENDING"), u => u.createdAt, u => u.userId);
+        const sortedUsers = sortNewestFirst(registeredUsers, u => u.createdAt, u => u.userId);
         if (_d.getElementById('pending-users-count')) _d.getElementById('pending-users-count').innerText = pendingUsers.length;
-        if (_d.getElementById('total-users-count')) _d.getElementById('total-users-count').innerText = registeredUsers.length;
-        pendingList.innerHTML = pendingUsers.length === 0 ? `<div class="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs">Tidak ada akun menunggu ACC.</div>` : pendingUsers.map(u => `<div class="bg-white border border-sky-200 rounded-xl p-4 flex flex-col sm:flex-row justify-between gap-3"><div><p class="font-bold text-sm">${u.name} <span class="text-xs text-slate-500">(@${u.username})</span></p><p class="text-xs text-slate-500">No IC: ${u.phone} • Kelompok: ${u.group || '-'}</p></div><div class="flex items-center gap-2"><button onclick="rejectUserAccount('${u.username}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Tolak</button><button onclick="approveUserAccount('${u.username}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">ACC Akun</button></div></div>`).join('');
-        const filteredUsers = filterHistoryList(registeredUsers, 'users', u => `${u.userId} ${u.name} ${u.username} ${u.phone} ${u.group || ''} ${u.status}`, null);
+        if (_d.getElementById('total-users-count')) _d.getElementById('total-users-count').innerText = sortedUsers.length;
+        pendingList.innerHTML = pendingUsers.length === 0 ? `<div class="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs">Tidak ada akun menunggu ACC.</div>` : pendingUsers.map(u => `<div class="bg-white border border-sky-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row justify-between gap-3"><div><div class="flex items-center gap-2"><span class="font-mono text-xs font-bold bg-sky-100 text-sky-800 px-2 py-0.5 rounded">${u.userId}</span><span class="font-bold text-sm">${u.name}</span><span class="text-xs text-slate-500">(@${u.username})</span></div><p class="text-xs text-slate-600 mt-1">No IC: <strong>${u.phone}</strong> • Kelompok: ${u.group || '-'}</p></div><div class="flex items-center gap-2"><button onclick="rejectUser('${u.userId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Tolak</button><button onclick="approveUser('${u.userId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">ACC Akun</button></div></div>`).join('');
+        const filteredUsers = filterHistoryList(sortedUsers, 'users', u => `${u.userId} ${u.name} ${u.username} ${u.phone} ${u.group || ''} ${u.status}`, u => u.createdAt);
         const pgUsers = getPaginatedSlice(filteredUsers, 'users');
-        usersTable.innerHTML = filteredUsers.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Belum ada akun terdaftar.</td></tr>` : pgUsers.slice.map(u => `<tr><td class="p-3 font-mono text-xs">${u.userId}</td><td class="p-3 text-xs font-bold">${u.name} <span class="text-slate-400 font-normal">(${u.group || '-'})</span></td><td class="p-3 text-xs">@${u.username} / ${u.phone}</td><td class="p-3 text-center text-xs font-bold">${u.status}</td><td class="p-3 text-xs">${u.createdAt}</td><td class="p-3 text-center whitespace-nowrap space-x-1">${u.status !== "APPROVED" ? `<button onclick="approveUserAccount('${u.username}')" class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs font-bold">ACC</button>` : ''}<button onclick="deleteUserAccount('${u.username}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 text-xs font-bold">Hapus</button></td></tr>`).join('');
+        usersTable.innerHTML = filteredUsers.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Tidak ada akun terdaftar.</td></tr>` : pgUsers.slice.map(u => `<tr><td class="p-3 font-mono text-xs font-bold">${u.userId}</td><td class="p-3 text-xs font-bold">${u.name} <span class="block text-[11px] font-normal text-slate-500">${u.group || '-'}</span></td><td class="p-3 text-xs">@${u.username} <span class="block text-[11px] text-slate-500">${u.phone}</span></td><td class="p-3 text-center text-xs font-bold">${u.status}</td><td class="p-3 text-xs">${u.createdAt || '-'}</td><td class="p-3 text-center whitespace-nowrap space-x-1">${u.status !== 'APPROVED' ? `<button onclick="approveUser('${u.userId}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">ACC</button>` : ''}<button onclick="deleteUser('${u.userId}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 text-xs font-bold">Hapus</button></td></tr>`).join('');
         renderPaginationControls('pag-users', 'users', pgUsers.totalItems, pgUsers.totalPages, pgUsers.currentPage, 'users');
       }
 
       // Init
-      renderCategoryButtons();
-      renderProducts();
-      updateLastOrderButton();
-      updateWorkerBadges();
-      updateUnpaidSalaryBadge();
-      updateBuyerNoteBadges();
-      updateUserAuthUI();
+      normalizeAllHistoriesNewestFirst();
+      updateUserAuthUI(); updateLastOrderButton(); updateWorkerBadges(); updateUnpaidSalaryBadge(); updateBuyerNoteBadges();
+      renderCategoryButtons(); renderProducts(); updateCartBadge();
       syncFromSpreadsheet(false);
-      setInterval(() => { syncFromSpreadsheet(false); }, STORE_CONFIG.realtimeIntervalMs);
+      setInterval(() => {
+        if (!isSyncing && !isModifyingWorkerCatalog) {
+          const isAnyModalOpen = !_d.getElementById('cart-modal').classList.contains('hidden') || !_d.getElementById('worker-modal').classList.contains('hidden') || !_d.getElementById('order-receipt-modal').classList.contains('hidden') || !_d.getElementById('profile-modal').classList.contains('hidden');
+          if (!isAnyModalOpen) syncFromSpreadsheet(false);
+        }
+      }, STORE_CONFIG.realtimeIntervalMs);
     })(window, document);
   </script>
 </body>
