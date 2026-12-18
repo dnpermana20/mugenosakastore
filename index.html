@@ -87,120 +87,30 @@
 </head>
 <body class="min-h-screen flex flex-col" oncontextmenu="return false;">
 
-  <!-- NAVBAR -->
-  <header class="bg-white shadow-sm sticky top-0 z-40">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
-      <div class="flex items-center gap-3">
-        <div class="bg-amber-600 text-white w-10 h-10 rounded-xl flex items-center justify-center text-xl shadow-md">
-          <i class="fas fa-mug-hot"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-lg md:text-xl text-slate-800 leading-tight">Mugen Osaka MC</h1>
-          <div class="flex items-center gap-2">
-            <p class="text-xs text-slate-500">Mugen Storage &amp; Store</p>
-            <span id="sync-indicator" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 flex items-center gap-1">
-              <i class="fas fa-circle-notch fa-spin"></i> Menghubungkan...
-            </span>
+  <!-- HALAMAN UTAMA LOGIN & DAFTAR (MUNCUL SEBELUM LOGIN) -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950 p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <!-- Header Auth -->
+      <div class="p-6 bg-slate-900 text-white text-center relative overflow-hidden">
+        <div class="absolute inset-0 bg-amber-600/10"></div>
+        <div class="relative z-10 flex flex-col items-center">
+          <div class="bg-amber-600 text-white w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-lg mb-3">
+            <i class="fas fa-mug-hot"></i>
           </div>
+          <h1 class="font-bold text-2xl tracking-tight">Mugen Osaka MC</h1>
+          <p class="text-xs text-slate-400 mt-1">Storage &amp; Store • Silakan masuk untuk mengakses toko</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 md:gap-2.5 flex-wrap">
-        <button onclick="syncFromSpreadsheet(true)" title="Sinkronkan Stok &amp; Kas Sekarang" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
-          <i id="refresh-icon" class="fas fa-sync-alt text-sm"></i>
-        </button>
-
-        <button onclick="openWorkerModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition">
-          <i class="fas fa-hard-hat"></i>
-          <span class="hidden sm:inline">Ambil Barang Pekerja</span>
-          <span id="nav-worker-badge" class="hidden bg-white text-indigo-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
-        </button>
-
-        <button id="btn-last-order" onclick="openLastOrderModal()" class="hidden items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-          <i class="fas fa-receipt"></i>
-          <span id="btn-last-order-label" class="hidden md:inline">Pesanan Terakhir</span>
-        </button>
-
-        <!-- TOMBOL AKUN PEMBELI / LOGIN -->
-        <button id="btn-auth-nav" onclick="openAuthModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-900 text-white shadow-xs transition">
-          <i class="fas fa-user-circle"></i>
-          <span id="nav-auth-label" class="hidden sm:inline">Masuk / Daftar</span>
-        </button>
-
-        <button onclick="openAdminModal()" class="relative flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-          <i class="fas fa-boxes-stacked text-amber-600"></i>
-          <span class="hidden sm:inline">Inventory &amp; Kas</span>
-          <span id="nav-pending-badge" class="hidden bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
-        </button>
-
-        <button onclick="toggleCart(true)" class="relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-md transition">
-          <i class="fas fa-shopping-bag"></i>
-          <span>Keranjang</span>
-          <span id="cart-badge" class="bg-white text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- KONTEN UTAMA -->
-  <main class="max-w-6xl mx-auto px-4 py-8 flex-grow w-full">
-    <div class="bg-gradient-to-r from-amber-600 to-orange-500 rounded-2xl p-6 md:p-8 text-white mb-8 shadow-lg flex flex-col md:flex-row justify-between items-center gap-4">
-      <div>
-        <span class="bg-white/20 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">MUGEN STORE</span>
-        <h2 class="text-2xl md:text-3xl font-bold mt-2">Beli Preperan Langsung Disini</h2>
-        <p class="text-amber-100 text-sm mt-1">Stok, Pengambilan Pekerja, Bank Uang Merah &amp; Kas terhubung realtime dengan Google Sheets &amp; Discord</p>
-      </div>
-      <div class="flex items-center gap-3">
-        <button onclick="openWorkerModal()" class="bg-indigo-900/40 hover:bg-indigo-900/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/20 text-left transition">
-          <p class="text-[11px] text-amber-100 flex items-center gap-1"><i class="fas fa-user-tag"></i> Khusus Pekerja</p>
-          <p class="font-bold text-sm mt-0.5">Form Ambil Barang &rarr;</p>
-        </button>
-        <div class="bg-white/10 backdrop-blur-sm p-3.5 rounded-xl border border-white/20 text-center min-w-[130px]">
-          <p class="text-[11px] text-amber-100">Status Toko</p>
-          <p class="font-bold text-base flex items-center justify-center gap-2 mt-0.5">
-            <span class="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse"></span> BUKA
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 custom-scroll" id="category-filters"></div>
-    <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
-  </main>
-
-  <!-- FOOTER -->
-  <footer class="bg-white border-t border-slate-200 py-6 mt-12">
-    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center text-sm text-slate-500 gap-2">
-      <p>Copyright 2026 Mugen Osaka MC. All rights reserved.</p>
-      <p>Powered by Bagol Setya &amp; Mugen Osaka</p>
-    </div>
-  </footer>
-
-  <!-- MODAL LOGIN & DAFTAR AKUN PEMBELI -->
-  <div id="auth-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="p-5 bg-slate-900 text-white flex justify-between items-center">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400 text-lg">
-            <i class="fas fa-user-shield"></i>
-          </div>
-          <div>
-            <h3 id="auth-modal-title" class="font-bold text-lg">Akun Pembeli</h3>
-            <p class="text-xs text-slate-400">Wajib daftar &amp; di-ACC Admin untuk akses pembelian</p>
-          </div>
-        </div>
-        <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-
-      <div class="p-5 overflow-y-auto custom-scroll space-y-4">
+      <!-- Body Auth -->
+      <div class="p-6 space-y-5">
         <div id="auth-tabs" class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
-          <button id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition">Masuk (Login)</button>
-          <button id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition">Daftar Akun Baru</button>
+          <button id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition">Masuk (Login)</button>
+          <button id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition">Daftar Akun Baru</button>
         </div>
 
-        <div id="auth-form-login" class="space-y-3">
+        <!-- Form Login -->
+        <div id="auth-form-login" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Username / No IC</label>
             <input type="text" id="login-username" placeholder="Masukkan Username atau No IC..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-600" />
@@ -209,11 +119,12 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
             <input type="password" id="login-password" placeholder="Masukkan Password..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-600" />
           </div>
-          <button onclick="submitLogin()" class="w-full py-2.5 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-700 transition shadow-md">
-            Masuk ke Toko
+          <button onclick="submitLogin()" class="w-full py-3 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-700 transition shadow-md flex items-center justify-center gap-2">
+            <i class="fas fa-sign-in-alt"></i> Masuk ke Toko
           </button>
         </div>
 
+        <!-- Form Daftar -->
         <div id="auth-form-register" class="hidden space-y-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap / IC <span class="text-rose-600">*</span></label>
@@ -235,22 +146,143 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">Password <span class="text-rose-600">*</span></label>
             <input type="password" id="reg-password" placeholder="Buat password..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-600" />
           </div>
-          <button id="btn-submit-register" onclick="submitRegister()" class="w-full py-2.5 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-md">
+          <button id="btn-submit-register" onclick="submitRegister()" class="w-full py-3 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-md">
             Daftar &amp; Tunggu ACC Admin
           </button>
         </div>
 
-        <div id="auth-profile-view" class="hidden space-y-4">
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-sm">
-            <div class="flex justify-between"><span class="text-slate-500">Nama:</span><span id="prof-name" class="font-bold text-slate-800">-</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">Username:</span><span id="prof-username" class="font-mono font-bold text-indigo-700">-</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">No IC:</span><span id="prof-phone" class="font-semibold text-slate-700">-</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">Status Akun:</span><span id="prof-status" class="font-bold">-</span></div>
-          </div>
-          <button onclick="logoutUser()" class="w-full py-2.5 rounded-xl font-bold text-sm text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
-            <i class="fas fa-sign-out-alt mr-1"></i> Keluar (Logout)
+        <!-- Akses Khusus Admin dari Halaman Login -->
+        <div class="pt-4 border-t border-slate-200 text-center">
+          <button onclick="openAdminModal()" class="text-xs font-semibold text-slate-500 hover:text-amber-700 transition inline-flex items-center gap-1.5">
+            <i class="fas fa-lock"></i> Akses Khusus Admin (Inventory, Kas &amp; ACC Akun)
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLIKASI TOKO UTAMA (TERSEMBUNYI SEBELUM LOGIN) -->
+  <div id="store-app" class="hidden min-h-screen flex flex-col">
+
+    <!-- NAVBAR -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+          <div class="bg-amber-600 text-white w-10 h-10 rounded-xl flex items-center justify-center text-xl shadow-md">
+            <i class="fas fa-mug-hot"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-lg md:text-xl text-slate-800 leading-tight">Mugen Osaka MC</h1>
+            <div class="flex items-center gap-2">
+              <p class="text-xs text-slate-500">Mugen Storage &amp; Store</p>
+              <span id="sync-indicator" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 flex items-center gap-1">
+                <i class="fas fa-circle-notch fa-spin"></i> Menghubungkan...
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 md:gap-2.5 flex-wrap">
+          <button onclick="syncFromSpreadsheet(true)" title="Sinkronkan Stok &amp; Kas Sekarang" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+            <i id="refresh-icon" class="fas fa-sync-alt text-sm"></i>
+          </button>
+
+          <button onclick="openWorkerModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition">
+            <i class="fas fa-hard-hat"></i>
+            <span class="hidden sm:inline">Ambil Barang Pekerja</span>
+            <span id="nav-worker-badge" class="hidden bg-white text-indigo-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+
+          <button id="btn-last-order" onclick="openLastOrderModal()" class="hidden items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+            <i class="fas fa-receipt"></i>
+            <span id="btn-last-order-label" class="hidden md:inline">Pesanan Terakhir</span>
+          </button>
+
+          <!-- TOMBOL PROFIL AKUN PEMBELI -->
+          <button id="btn-auth-nav" onclick="openProfileModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition">
+            <i class="fas fa-user-circle"></i>
+            <span id="nav-auth-label" class="hidden sm:inline">Akun</span>
+          </button>
+
+          <button onclick="openAdminModal()" class="relative flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i class="fas fa-boxes-stacked text-amber-600"></i>
+            <span class="hidden sm:inline">Inventory &amp; Kas</span>
+            <span id="nav-pending-badge" class="hidden bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+
+          <button onclick="toggleCart(true)" class="relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-md transition">
+            <i class="fas fa-shopping-bag"></i>
+            <span>Keranjang</span>
+            <span id="cart-badge" class="bg-white text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="max-w-6xl mx-auto px-4 py-8 flex-grow w-full">
+      <div class="bg-gradient-to-r from-amber-600 to-orange-500 rounded-2xl p-6 md:p-8 text-white mb-8 shadow-lg flex flex-col md:flex-row justify-between items-center gap-4">
+        <div>
+          <span class="bg-white/20 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">MUGEN STORE</span>
+          <h2 class="text-2xl md:text-3xl font-bold mt-2">Beli Preperan Langsung Disini</h2>
+          <p class="text-amber-100 text-sm mt-1">Stok, Pengambilan Pekerja, Bank Uang Merah &amp; Kas terhubung realtime dengan Google Sheets &amp; Discord</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="openWorkerModal()" class="bg-indigo-900/40 hover:bg-indigo-900/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/20 text-left transition">
+            <p class="text-[11px] text-amber-100 flex items-center gap-1"><i class="fas fa-user-tag"></i> Khusus Pekerja</p>
+            <p class="font-bold text-sm mt-0.5">Form Ambil Barang &rarr;</p>
+          </button>
+          <div class="bg-white/10 backdrop-blur-sm p-3.5 rounded-xl border border-white/20 text-center min-w-[130px]">
+            <p class="text-[11px] text-amber-100">Status Toko</p>
+            <p class="font-bold text-base flex items-center justify-center gap-2 mt-0.5">
+              <span class="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse"></span> BUKA
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 custom-scroll" id="category-filters"></div>
+      <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+      <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center text-sm text-slate-500 gap-2">
+        <p>Copyright 2026 Mugen Osaka MC. All rights reserved.</p>
+        <p>Powered by Bagol Setya &amp; Mugen Osaka</p>
+      </div>
+    </footer>
+
+  </div> <!-- END #store-app -->
+
+  <!-- MODAL PROFIL AKUN PEMBELI (SAAT SUDAH LOGIN) -->
+  <div id="profile-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="p-5 bg-slate-900 text-white flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400 text-lg">
+            <i class="fas fa-user-shield"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-lg">Profil Akun Pembeli</h3>
+            <p class="text-xs text-slate-400">Informasi &amp; status verifikasi akun Anda</p>
+          </div>
+        </div>
+        <button onclick="closeProfileModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-sm">
+          <div class="flex justify-between"><span class="text-slate-500">Nama:</span><span id="prof-name" class="font-bold text-slate-800">-</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Username:</span><span id="prof-username" class="font-mono font-bold text-indigo-700">-</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">No IC:</span><span id="prof-phone" class="font-semibold text-slate-700">-</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Status Akun:</span><span id="prof-status" class="font-bold">-</span></div>
+        </div>
+        <button onclick="logoutUser()" class="w-full py-2.5 rounded-xl font-bold text-sm text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+          <i class="fas fa-sign-out-alt mr-1"></i> Keluar (Logout)
+        </button>
       </div>
     </div>
   </div>
@@ -2314,12 +2346,12 @@
       _w.addToCart = function(productId) {
         if (!currentUser) {
           alert("⚠️ Anda harus Login / Daftar Akun terlebih dahulu untuk membeli barang!");
-          openAuthModal();
+          updateUserAuthUI();
           return;
         }
         if (currentUser.status !== "APPROVED") {
           alert(`⏳ Akun Anda (${currentUser.username}) berstatus ${currentUser.status}.\nHarap tunggu ACC Admin agar bisa melakukan pembelian.`);
-          openAuthModal();
+          openProfileModal();
           return;
         }
         const p = products.find(x => x.id === productId);
@@ -2347,7 +2379,7 @@
       _w.processCheckout = async function() {
         if (!currentUser || currentUser.status !== "APPROVED") {
           alert("⚠️ Akses pembelian ditolak. Pastikan akun Anda sudah Login dan di-ACC Admin.");
-          openAuthModal();
+          openProfileModal();
           return;
         }
         const custName = _d.getElementById('cust-name').value.trim(), custPhone = _d.getElementById('cust-phone').value.trim(), custPayment = _d.getElementById('cust-payment').value, custNote = _d.getElementById('cust-note').value.trim() || "-";
@@ -2806,10 +2838,10 @@
         _d.getElementById('fin-total-out').innerText = formatRupiah(summary.totalOut);
         _d.getElementById('fin-balance').innerText = formatRupiah(summary.balance);
         _d.getElementById('fin-tx-count').innerText = `${financeLogs.length} Transaksi`;
-        const filteredFin = filterHistoryList(financeLogs, 'finance', l => `${l.type} ${l.amount} ${l.pj} ${l.note}`, l => l.time);
-        const pgFin = getPaginatedSlice(filteredFin, 'finance');
-        _d.getElementById('admin-finance-table').innerHTML = filteredFin.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada riwayat kas.</td></tr>` : pgFin.slice.map(log => `<tr><td class="p-3 text-xs">${log.time}</td><td class="p-3 text-center text-xs font-bold">${log.type}</td><td class="p-3 text-right font-bold">${formatRupiah(log.amount)}</td><td class="p-3 text-right font-mono text-xs">${formatRupiah(log.endingBalance || 0)}</td><td class="p-3 text-xs">${log.pj || '-'}</td><td class="p-3 text-xs">${log.note}</td></tr>`).join('');
-        renderPaginationControls('pag-finance', 'finance', pgFin.totalItems, pgFin.totalPages, pgFin.currentPage, 'finance');
+        const filteredFinance = filterHistoryList(financeLogs, 'finance', l => `${l.type} ${l.amount} ${l.pj} ${l.note}`, l => l.time);
+        const pgFinance = getPaginatedSlice(filteredFinance, 'finance');
+        _d.getElementById('admin-finance-table').innerHTML = filteredFinance.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada mutasi kas.</td></tr>` : pgFinance.slice.map(log => `<tr><td class="p-3 text-xs">${log.time}</td><td class="p-3 text-center text-xs font-bold">${log.type}</td><td class="p-3 text-right font-bold text-xs">${formatRupiah(log.amount)}</td><td class="p-3 text-right font-mono text-xs">${formatRupiah(log.endingBalance || 0)}</td><td class="p-3 text-xs">${log.pj || '-'}</td><td class="p-3 text-xs">${log.note}</td></tr>`).join('');
+        renderPaginationControls('pag-finance', 'finance', pgFinance.totalItems, pgFinance.totalPages, pgFinance.currentPage, 'finance');
       }
 
       _w.submitManualFinance = async function() {
@@ -2826,90 +2858,97 @@
       };
 
       _w.submitManualStock = async function() {
-        const prodId = _d.getElementById('inv-product-select').value, type = _d.getElementById('inv-type-select').value, qty = parseInt(_d.getElementById('inv-qty-input').value), note = _d.getElementById('inv-note-input').value.trim() || (type === 'MASUK' ? 'Restock' : 'Pengurangan Manual');
-        if (!qty || qty <= 0) { alert("Isi jumlah!"); return; }
+        const prodId = _d.getElementById('inv-product-select').value, type = _d.getElementById('inv-type-select').value, qty = parseInt(_d.getElementById('inv-qty-input').value), note = _d.getElementById('inv-note-input').value.trim() || (type === 'MASUK' ? 'Restock barang' : 'Pengurangan manual');
+        if (!qty || qty <= 0) { alert("Masukkan jumlah valid!"); return; }
         const prodIndex = products.findIndex(p => p.id === prodId); if (prodIndex === -1) return;
-        const stokAwal = products[prodIndex].stock;
-        if (type === 'KELUAR' && stokAwal < qty) { alert("Stok tidak cukup!"); return; }
         const btnSave = _d.getElementById('btn-save-stock'); btnSave.disabled = true; btnSave.innerText = "Menyimpan...";
-        products[prodIndex].stock = type === 'MASUK' ? stokAwal + qty : stokAwal - qty;
+        if (type === 'KELUAR' && products[prodIndex].stock < qty) { alert("Stok tidak cukup!"); btnSave.disabled = false; btnSave.innerText = "Simpan Stok"; return; }
+        products[prodIndex].stock = type === 'MASUK' ? products[prodIndex].stock + qty : products[prodIndex].stock - qty;
         const sisaStok = products[prodIndex].stock, waktuMutasi = new Date().toLocaleString('id-ID');
         const logEntry = { time: waktuMutasi, productName: products[prodIndex].name, type, qty, endingStock: sisaStok, note };
         inventoryLogs.unshift(logEntry); saveLocalCache();
         await pushToSpreadsheet({ action: "sync_transaction", updatedProducts: [{ id: prodId, stock: sisaStok }], newLogs: [logEntry] });
         renderProducts(); renderAdminData();
         _d.getElementById('inv-qty-input').value = ''; _d.getElementById('inv-note-input').value = ''; btnSave.disabled = false; btnSave.innerText = "Simpan Stok";
-        alert(`✅ Stok berhasil diperbarui!`);
+        alert(`✅ Stok "${products[prodIndex].name}" diperbarui!`);
       };
 
-      // --- SISTEM AKUN, LOGIN, DAFTAR & ACC PEMBELI ---
+      // ==========================================
+      // MODUL AUTENTIKASI & GATE LOGIN UTAMA
+      // ==========================================
       function updateUserAuthUI() {
+        const authScreen = _d.getElementById('auth-screen');
+        const storeApp = _d.getElementById('store-app');
+        const btnNav = _d.getElementById('btn-auth-nav');
         const label = _d.getElementById('nav-auth-label');
-        const btn = _d.getElementById('btn-auth-nav');
-        if (!btn || !label) return;
+        const pendingBadge = _d.getElementById('tab-pending-users-badge');
+        const pendingCount = registeredUsers.filter(u => u.status === "PENDING").length;
+
+        if (pendingBadge) {
+          if (pendingCount > 0) { pendingBadge.innerText = pendingCount; pendingBadge.classList.remove('hidden'); }
+          else pendingBadge.classList.add('hidden');
+        }
+        updatePendingOrderBadges();
+
         if (currentUser) {
-          const isApproved = currentUser.status === "APPROVED";
-          btn.className = isApproved
-            ? "flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"
-            : "flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition";
-          label.innerText = currentUser.name.split(' ')[0] + (isApproved ? '' : ' (Pending)');
+          // SUDAH LOGIN: Sembunyikan layar login, tampilkan toko utama
+          if (authScreen) authScreen.classList.add('hidden');
+          if (storeApp) storeApp.classList.remove('hidden');
+
+          if (btnNav && label) {
+            if (currentUser.status === "APPROVED") {
+              btnNav.className = "flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition";
+              label.innerText = currentUser.username;
+            } else {
+              btnNav.className = "flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition";
+              label.innerText = `${currentUser.username} (Pending)`;
+            }
+          }
+          // Auto-fill nama & no IC di checkout
+          const custNameEl = _d.getElementById('cust-name');
+          const custPhoneEl = _d.getElementById('cust-phone');
+          if (custNameEl && !custNameEl.value) custNameEl.value = currentUser.name;
+          if (custPhoneEl && !custPhoneEl.value) custPhoneEl.value = currentUser.phone;
         } else {
-          btn.className = "flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-900 text-white shadow-xs transition";
-          label.innerText = "Masuk / Daftar";
+          // BELUM LOGIN: Tampilkan layar login, sembunyikan toko utama
+          if (authScreen) authScreen.classList.remove('hidden');
+          if (storeApp) storeApp.classList.add('hidden');
         }
-        const pendingUsersCount = registeredUsers.filter(u => u.status === "PENDING").length;
-        const tabUserBadge = _d.getElementById('tab-pending-users-badge');
-        if (tabUserBadge) {
-          if (pendingUsersCount > 0) { tabUserBadge.innerText = pendingUsersCount; tabUserBadge.classList.remove('hidden'); }
-          else tabUserBadge.classList.add('hidden');
-        }
-        const countEl = _d.getElementById('pending-users-count');
-        if (countEl) countEl.innerText = pendingUsersCount;
-        const totalEl = _d.getElementById('total-users-count');
-        if (totalEl) totalEl.innerText = registeredUsers.length;
       }
 
-      _w.openAuthModal = function() {
-        const modal = _d.getElementById('auth-modal');
-        const tabs = _d.getElementById('auth-tabs');
-        const loginForm = _d.getElementById('auth-form-login');
-        const regForm = _d.getElementById('auth-form-register');
-        const profView = _d.getElementById('auth-profile-view');
-        if (currentUser) {
-          tabs.classList.add('hidden'); loginForm.classList.add('hidden'); regForm.classList.add('hidden');
-          profView.classList.remove('hidden');
-          _d.getElementById('prof-name').innerText = currentUser.name;
-          _d.getElementById('prof-username').innerText = currentUser.username;
-          _d.getElementById('prof-phone').innerText = currentUser.phone;
-          const statusEl = _d.getElementById('prof-status');
-          if (currentUser.status === "APPROVED") { statusEl.innerText = "DISETUJUI (BISA BELI)"; statusEl.className = "font-bold text-emerald-600"; }
-          else if (currentUser.status === "REJECTED") { statusEl.innerText = "DITOLAK"; statusEl.className = "font-bold text-rose-600"; }
-          else { statusEl.innerText = "MENUNGGU ACC ADMIN"; statusEl.className = "font-bold text-amber-600"; }
-        } else {
-          tabs.classList.remove('hidden'); profView.classList.add('hidden');
-          switchAuthTab('login');
-        }
-        modal.classList.remove('hidden'); modal.classList.add('flex');
+      _w.openProfileModal = function() {
+        if (!currentUser) return;
+        const modal = _d.getElementById('profile-modal');
+        _d.getElementById('prof-name').innerText = currentUser.name || '-';
+        _d.getElementById('prof-username').innerText = currentUser.username || '-';
+        _d.getElementById('prof-phone').innerText = currentUser.phone || '-';
+        const stEl = _d.getElementById('prof-status');
+        if (currentUser.status === "APPROVED") { stEl.className = "font-bold text-emerald-600"; stEl.innerText = "AKTIF (DI-ACC ADMIN)"; }
+        else if (currentUser.status === "REJECTED") { stEl.className = "font-bold text-rose-600"; stEl.innerText = "DITOLAK / DIBLOKIR"; }
+        else { stEl.className = "font-bold text-amber-600"; stEl.innerText = "MENUNGGU ACC ADMIN"; }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
       };
 
-      _w.closeAuthModal = function() {
-        _d.getElementById('auth-modal').classList.add('hidden');
-        _d.getElementById('auth-modal').classList.remove('flex');
+      _w.closeProfileModal = function() {
+        const modal = _d.getElementById('profile-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
       };
 
       _w.switchAuthTab = function(tab) {
+        const loginForm = _d.getElementById('auth-form-login');
+        const regForm = _d.getElementById('auth-form-register');
         const tabLogin = _d.getElementById('auth-tab-login');
         const tabReg = _d.getElementById('auth-tab-register');
-        const formLogin = _d.getElementById('auth-form-login');
-        const formReg = _d.getElementById('auth-form-register');
         if (tab === 'login') {
-          tabLogin.className = "py-2 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition";
-          tabReg.className = "py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition";
-          formLogin.classList.remove('hidden'); formReg.classList.add('hidden');
+          loginForm.classList.remove('hidden'); regForm.classList.add('hidden');
+          tabLogin.className = "py-2.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition";
+          tabReg.className = "py-2.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition";
         } else {
-          tabReg.className = "py-2 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition";
-          tabLogin.className = "py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition";
-          formReg.classList.remove('hidden'); formLogin.classList.add('hidden');
+          loginForm.classList.add('hidden'); regForm.classList.remove('hidden');
+          tabReg.className = "py-2.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition";
+          tabLogin.className = "py-2.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition";
         }
       };
 
@@ -2918,49 +2957,79 @@
         const phone = _d.getElementById('reg-phone').value.trim();
         const group = _d.getElementById('reg-group').value.trim() || "Warga";
         const username = _d.getElementById('reg-username').value.trim().toLowerCase().replace(/\s+/g, '');
-        const password = _d.getElementById('reg-password').value.trim();
-        if (!name || !phone || !username || !password) { alert("⚠️ Semua kolom bertanda * wajib diisi!"); return; }
-        if (registeredUsers.some(u => u.username === username)) { alert("⚠️ Username sudah digunakan! Pilih username lain."); return; }
+        const password = _d.getElementById('reg-password').value;
+
+        if (!name || !phone || !username || !password) {
+          alert("⚠️ Harap lengkapi Nama, No IC, Username, dan Password!");
+          return;
+        }
+        if (registeredUsers.some(u => u.username.toLowerCase() === username)) {
+          alert("⚠️ Username sudah terdaftar. Gunakan username lain.");
+          return;
+        }
 
         const btn = _d.getElementById('btn-submit-register');
-        btn.disabled = true; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Mendaftarkan...`;
+        btn.disabled = true; btn.innerText = "Mendaftar...";
+
         const newUser = {
           userId: "USR-" + Math.floor(100000 + Math.random() * 900000),
           name, phone, group, username, password,
           status: "PENDING",
-          registeredAt: new Date().toLocaleString('id-ID')
+          createdAt: new Date().toLocaleString('id-ID')
         };
+
         registeredUsers.unshift(newUser);
-        currentUser = newUser;
         saveLocalCache();
-        await pushToSpreadsheet({ action: "register_user", newUser, users: registeredUsers });
+
+        await pushToSpreadsheet({
+          action: "register_user",
+          newUser,
+          users: registeredUsers
+        });
+
+        ['reg-name','reg-phone','reg-group','reg-username','reg-password'].forEach(id => _d.getElementById(id).value = '');
         btn.disabled = false; btn.innerText = "Daftar & Tunggu ACC Admin";
-        ['reg-name','reg-phone','reg-group','reg-username','reg-password'].forEach(id => { const el = _d.getElementById(id); if (el) el.value = ''; });
-        alert("✅ Pendaftaran berhasil!\nAkun Anda sedang MENUNGGU ACC Admin sebelum bisa membeli barang.");
-        openAuthModal();
+        switchAuthTab('login');
+        alert("✅ Pendaftaran berhasil!\nSilakan tunggu Admin melakukan ACC akun Anda di tab Manajemen Akun, lalu Login.");
       };
 
       _w.submitLogin = function() {
-        const identity = _d.getElementById('login-username').value.trim().toLowerCase();
-        const password = _d.getElementById('login-password').value.trim();
-        if (!identity || !password) { alert("⚠️ Masukkan Username/No IC dan Password!"); return; }
-        const found = registeredUsers.find(u => (u.username === identity || u.phone === identity) && u.password === password);
-        if (!found) { alert("❌ Username / No IC atau Password salah!"); return; }
+        const userOrPhone = _d.getElementById('login-username').value.trim().toLowerCase();
+        const password = _d.getElementById('login-password').value;
+
+        if (!userOrPhone || !password) {
+          alert("⚠️ Masukkan Username/No IC dan Password!");
+          return;
+        }
+
+        const found = registeredUsers.find(u =>
+          (u.username.toLowerCase() === userOrPhone || String(u.phone) === userOrPhone) &&
+          u.password === password
+        );
+
+        if (!found) {
+          alert("❌ Akun tidak ditemukan atau password salah!");
+          return;
+        }
+
         currentUser = found;
         saveLocalCache();
         _d.getElementById('login-username').value = '';
         _d.getElementById('login-password').value = '';
-        alert(`✅ Berhasil masuk sebagai ${found.name}!\nStatus Akun: ${found.status === 'APPROVED' ? 'DISETUJUI (Bisa Beli)' : found.status}`);
-        openAuthModal();
+        updateUserAuthUI();
+        if (found.status !== "APPROVED") {
+          alert(`ℹ️ Login berhasil, namun akun Anda masih berstatus: ${found.status}.\nAnda bisa melihat katalog, tetapi wajib menunggu ACC Admin untuk melakukan pembelian.`);
+        }
       };
 
       _w.logoutUser = function() {
+        if (!confirm("Keluar dari akun Anda?")) return;
         currentUser = null;
         cart = [];
         updateCartBadge();
         saveLocalCache();
-        closeAuthModal();
-        alert("Anda telah keluar dari akun.");
+        closeProfileModal();
+        updateUserAuthUI();
       };
 
       _w.adminApproveUser = async function(userId) {
@@ -2971,51 +3040,47 @@
         saveLocalCache();
         renderAdminUsersTab();
         await pushToSpreadsheet({ action: "update_user_status", userId, status: "APPROVED", users: registeredUsers });
-        alert(`✅ Akun ${registeredUsers[idx].name} telah DI-ACC!`);
+        alert(`✅ Akun ${registeredUsers[idx].name} (${registeredUsers[idx].username}) telah di-ACC!`);
       };
 
       _w.adminRejectUser = async function(userId) {
         const idx = registeredUsers.findIndex(u => u.userId === userId);
         if (idx === -1) return;
+        if (!confirm(`Tolak / blokir akun ${registeredUsers[idx].name}?`)) return;
         registeredUsers[idx].status = "REJECTED";
         if (currentUser && currentUser.userId === userId) currentUser.status = "REJECTED";
         saveLocalCache();
         renderAdminUsersTab();
         await pushToSpreadsheet({ action: "update_user_status", userId, status: "REJECTED", users: registeredUsers });
-        alert(`❌ Akun ${registeredUsers[idx].name} ditolak.`);
-      };
-
-      _w.adminDeleteUser = async function(userId) {
-        const idx = registeredUsers.findIndex(u => u.userId === userId);
-        if (idx === -1) return;
-        if (!confirm(`Hapus permanen akun ${registeredUsers[idx].name}?`)) return;
-        registeredUsers.splice(idx, 1);
-        saveLocalCache();
-        renderAdminUsersTab();
-        await pushToSpreadsheet({ action: "delete_user", userId, users: registeredUsers });
+        alert(`❌ Akun ${registeredUsers[idx].name} telah ditolak/diblokir.`);
       };
 
       function renderAdminUsersTab() {
-        updateUserAuthUI();
         const pendingList = _d.getElementById('admin-pending-users-list');
         const usersTable = _d.getElementById('admin-users-table');
+        const pendingCountEl = _d.getElementById('pending-users-count');
+        const totalCountEl = _d.getElementById('total-users-count');
         if (!pendingList || !usersTable) return;
+
         const pendingUsers = registeredUsers.filter(u => u.status === "PENDING");
+        if (pendingCountEl) pendingCountEl.innerText = pendingUsers.length;
+        if (totalCountEl) totalCountEl.innerText = registeredUsers.length;
+
         pendingList.innerHTML = pendingUsers.length === 0
-          ? `<div class="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400"><p class="text-xs font-medium">Tidak ada akun baru yang menunggu ACC.</p></div>`
+          ? `<div class="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs">Tidak ada pendaftaran akun yang menunggu ACC.</div>`
           : pendingUsers.map(u => `
             <div class="bg-white border border-sky-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
-                <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
                   <span class="font-mono text-xs font-bold bg-sky-100 text-sky-800 px-2 py-0.5 rounded">${u.userId}</span>
                   <span class="font-bold text-sm text-slate-800">${u.name}</span>
-                  <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${u.group || 'Warga'}</span>
+                  <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-semibold">${u.group || 'Warga'}</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-1">Username: <strong class="text-slate-700">${u.username}</strong> • No IC: <strong>${u.phone}</strong> • Daftar: ${u.registeredAt}</p>
+                <p class="text-xs text-slate-500 mt-1">Username: <strong class="text-indigo-700">${u.username}</strong> • No IC: <strong>${u.phone}</strong> • Daftar: ${u.createdAt}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button onclick="adminRejectUser('${u.userId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">Tolak</button>
-                <button onclick="adminApproveUser('${u.userId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"><i class="fas fa-check mr-1"></i> ACC Akun</button>
+                <button onclick="adminRejectUser('${u.userId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">Tolak</button>
+                <button onclick="adminApproveUser('${u.userId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"><i class="fas fa-check mr-1"></i> ACC Akun</button>
               </div>
             </div>`).join('');
 
@@ -3024,39 +3089,40 @@
         usersTable.innerHTML = filteredUsers.length === 0
           ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Belum ada akun terdaftar.</td></tr>`
           : pgUsers.slice.map(u => {
-            const statusBadge = u.status === "APPROVED"
-              ? `<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-xs font-bold">DISETUJUI</span>`
-              : (u.status === "REJECTED" ? `<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-xs font-bold">DITOLAK</span>` : `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-xs font-bold">PENDING</span>`);
+            const badge = u.status === "APPROVED"
+              ? `<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-xs font-bold">AKTIF</span>`
+              : (u.status === "REJECTED"
+                ? `<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-xs font-bold">DITOLAK</span>`
+                : `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-xs font-bold">PENDING</span>`);
             return `<tr class="hover:bg-slate-50">
               <td class="p-3 font-mono text-xs font-bold text-slate-700">${u.userId}</td>
-              <td class="p-3 text-xs"><strong class="text-slate-800">${u.name}</strong><br><span class="text-slate-500">${u.group || 'Warga'}</span></td>
-              <td class="p-3 text-xs"><span class="font-mono font-bold text-indigo-700">${u.username}</span><br><span class="text-slate-500">${u.phone}</span></td>
-              <td class="p-3 text-center">${statusBadge}</td>
-              <td class="p-3 text-xs text-slate-500">${u.registeredAt || '-'}</td>
+              <td class="p-3 text-xs font-bold text-slate-800">${u.name}<br><span class="text-[10px] font-normal text-slate-500">${u.group || 'Warga'}</span></td>
+              <td class="p-3 text-xs"><strong class="text-indigo-700">${u.username}</strong><br><span class="text-[10px] text-slate-500">${u.phone}</span></td>
+              <td class="p-3 text-center">${badge}</td>
+              <td class="p-3 text-xs text-slate-500">${u.createdAt || '-'}</td>
               <td class="p-3 text-center whitespace-nowrap space-x-1">
-                ${u.status !== 'APPROVED' ? `<button onclick="adminApproveUser('${u.userId}')" class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs font-bold">ACC</button>` : ''}
-                ${u.status !== 'REJECTED' ? `<button onclick="adminRejectUser('${u.userId}')" class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs font-bold">Tolak</button>` : ''}
-                <button onclick="adminDeleteUser('${u.userId}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 text-xs font-bold">Hapus</button>
+                ${u.status !== "APPROVED" ? `<button onclick="adminApproveUser('${u.userId}')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold">ACC</button>` : ''}
+                ${u.status !== "REJECTED" ? `<button onclick="adminRejectUser('${u.userId}')" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Blokir</button>` : ''}
               </td>
             </tr>`;
           }).join('');
         renderPaginationControls('pag-users', 'users', pgUsers.totalItems, pgUsers.totalPages, pgUsers.currentPage, 'users');
       }
 
-      // --- INISIALISASI HALAMAN ---
+      // INISIALISASI AWAL
       updateUserAuthUI();
+      renderCategoryButtons();
+      renderProducts();
+      updateCartBadge();
       updateLastOrderButton();
       updatePendingOrderBadges();
       updateWorkerBadges();
       updateUnpaidSalaryBadge();
       updateBuyerNoteBadges();
-      renderCategoryButtons();
-      renderProducts();
       syncFromSpreadsheet(false);
-      setInterval(() => { syncFromSpreadsheet(false); }, STORE_CONFIG.realtimeIntervalMs);
+      setInterval(() => syncFromSpreadsheet(false), STORE_CONFIG.realtimeIntervalMs);
 
     })(window, document);
   </script>
-
 </body>
 </html>
