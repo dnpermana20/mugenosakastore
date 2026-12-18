@@ -1199,7 +1199,7 @@
 
       const INITIAL_PRODUCTS = [
         { id: "DRK-01", name: "Pistol .50", category: "Senjata", price: 22000, stock: 25, image: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhYDaEyf7dxY4BZIzzFaEWXnDhs-zfEiARhtPIYBGFK2NjJpHFzFpB0KiY35eHdt2fZEJ5ASShHbVxAZX919gmvTmXRPEcTsE1Ixnffm70dJHcnto4YiyK_5lR6Rrgl7pm1LYOhgjZWIYvM8h7m07Eg2PzPETISL_gx4hBhvUv_w3e2MVz-D_HAjKNKNng/s125/DADASDAD.png", desc: "class 1" },
-        { id: "DRK-02", name: "Vest", category: "ADD ON", price: 4000, stock: 10, image: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEinw5woL6IMyldj3zO16EypkbgmPgwtguDA4UNYEv5j7kfNQ5S1GMUFF5lzjh4QMa07-hPdvL-09EMCGrGSdr_YmkZTgwMGDr_YmkZTgwMGDr_YmkZTgwMGDr_YmkZTgwMGDr_YmkZTgwMGDr_YmkZTgwMGDr/s120/DAWDSDASDWADASDW.png", desc: "MAKS 1 ORANG 10 VEST" },
+        { id: "DRK-02", name: "Vest", category: "ADD ON", price: 4000, stock: 10, image: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEinw5woL6IMyldj3zO16EypkbgmPgwtguDA4UNYEv5j7kfNQ5S1GMUFF5lzjhQMa07-hPdvL-09EMCGrGSdr_YmkZTgwMGDr_YmkZTgwMGDr_YmkZTgwMGDr_YmkZTgwMGDr_YmkZTgwMGDr_YmkZTgwMGDr/s120/DAWDSDASDWADASDW.png", desc: "MAKS 1 ORANG 10 VEST" },
         { id: "DRK-03", name: "Ammo .50", category: "Ammo", price: 3000, stock: 20, image: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh_pgm_x7PCV0pY_yRQ3dS_m05cqWuQ2i9K4erci9ziTHK5lsNqBQEaL0nymJWf1_0kS-OZa-Wijm9iJlbtnHLXVBsYgv9KSSaTOVOtwmgN_ehIu3oA95lGSzXwied8dqR2LaHUrCNwXlJhmtk94RorFLQY3YMhx6UUqi4i3ChBtIXOAh7XjP4IXmDEpr4/s127/image.png", desc: "1 clip Isi 50" },
         { id: "DRK-04", name: "BluePrint", category: "STORAGE", price: 1000, stock: 18, image: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgu7jOBkmOb49lZ2b1oorDFvFPME4RgrwY-5JN90dVT0Ov71uysVWBZ_kjcsAuDvMP88wOu6sStBMGwJw5dIwfIHguK1lni8lYtHHThuoJ10QqOjatIYcR9-BMoNBk4tzdApd0f1gvKOwYV4j5mtx-V2tYHJMlaFYjySUb0nRgoCk3xLryGLHJZn0qQxlQ/s129/imageSADWAD.png", desc: "MAKS 1 ORANG 5 PCS." },
         { id: "DRK-06", name: "PLANK", category: "STORAGE", price: 1000, stock: 18, image: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgu7jOBkmOb49lZ2b1oorDFvFPME4RgrwY-5JN90dVT0Ov71uysVWBZ_kjcsAuDvMP88wOu6sStBMGwJw5dIwfIHguK1lni8lYtHHThuoJ10QqOjatIYcR9-BMoNBk4tzdApd0f1gvKOwYV4j5mtx-V2tYHJMlaFYjySUb0nRgoCk3xLryGLHJZn0qQxlQ/s129/imageSADWAD.png", desc: "Material Storage - Plank" },
@@ -2187,44 +2187,397 @@
         if (!lastCompletedOrder) return;
         const matched = ordersQueue.find(o => o.orderId === lastCompletedOrder.orderId); if (matched) lastCompletedOrder = { ...matched };
         const o = lastCompletedOrder, modal = _d.getElementById('order-receipt-modal');
-        _d.getElementById('receipt-order-id').innerText = o.orderId; _d.getElementById('receipt-cust').innerText = `${o.custName} (${o.custPhone})`; _d.getElementById('receipt-pj').innerText = o.custPayment; _d.getElementById('receipt-time').innerText = o.orderTime; _d.getElementById('receipt-total').innerText = formatRupiah(o.grandTotal);
-        _d.getElementById('receipt-items-list').innerHTML = o.items.map(it => `<div class="flex justify-between text-xs"><span><strong>${it.name}</strong> x${it.qty}</span><span>${formatRupiah(it.price * it.qty)}</span></div>`).join('');
+        const header = _d.getElementById('receipt-header');
+        const icon = _d.getElementById('receipt-icon');
+        const title = _d.getElementById('receipt-title');
+        const banner = _d.getElementById('pending-admin-banner');
+        const statusBadge = _d.getElementById('receipt-status-badge');
+        const totalLabel = _d.getElementById('receipt-total-label');
+        const totalVal = _d.getElementById('receipt-total');
+        const cancelSection = _d.getElementById('cancel-order-section');
+
+        _d.getElementById('receipt-order-id').innerText = o.orderId;
+        _d.getElementById('receipt-cust').innerText = `${o.custName} (${o.custPhone})`;
+        _d.getElementById('receipt-pj').innerText = o.custPayment;
+        _d.getElementById('receipt-time').innerText = o.orderTime;
+        totalVal.innerText = formatRupiah(o.grandTotal);
+        _d.getElementById('receipt-items-list').innerHTML = (o.items || []).map(it => `<div class="flex justify-between text-xs"><span><strong>${it.name}</strong> x${it.qty}</span><span>${formatRupiah(it.price * it.qty)}</span></div>`).join('');
+
+        if (o.status === "TERKONFIRMASI") {
+          header.className = "p-5 bg-emerald-600 text-white flex justify-between items-center";
+          icon.className = "fas fa-check-circle text-2xl";
+          title.innerText = "Pesanan Terkonfirmasi";
+          banner.classList.add('hidden');
+          statusBadge.className = "font-bold text-emerald-600";
+          statusBadge.innerText = "TERKONFIRMASI (MASUK KAS)";
+          totalLabel.innerText = "Total Dibayar";
+          totalVal.className = "font-bold text-lg text-emerald-600";
+          cancelSection.classList.add('hidden');
+        } else if (o.status === "DIBATALKAN") {
+          header.className = "p-5 bg-rose-600 text-white flex justify-between items-center";
+          icon.className = "fas fa-ban text-2xl";
+          title.innerText = "Pesanan Dibatalkan";
+          banner.classList.add('hidden');
+          statusBadge.className = "font-bold text-rose-600";
+          statusBadge.innerText = `DIBATALKAN${o.cancelReason ? ' (' + o.cancelReason + ')' : ''}`;
+          totalLabel.innerText = "Total Dibatalkan";
+          totalVal.className = "font-bold text-lg text-slate-400 line-through";
+          cancelSection.classList.add('hidden');
+        } else {
+          header.className = "p-5 bg-amber-600 text-white flex justify-between items-center";
+          icon.className = "fas fa-hourglass-half text-2xl";
+          title.innerText = "Menunggu Konfirmasi Admin...";
+          banner.classList.remove('hidden');
+          statusBadge.className = "font-bold text-amber-600";
+          statusBadge.innerText = "MENUNGGU KONFIRMASI ADMIN";
+          totalLabel.innerText = "Total Tagihan (Belum Masuk Kas)";
+          totalVal.className = "font-bold text-lg text-amber-600";
+          cancelSection.classList.remove('hidden');
+        }
+
         modal.classList.remove('hidden'); modal.classList.add('flex');
       };
 
       _w.closeOrderReceiptModal = function() { _d.getElementById('order-receipt-modal').classList.add('hidden'); _d.getElementById('order-receipt-modal').classList.remove('flex'); };
 
       _w.cancelCurrentOrder = async function() {
-        if (!lastCompletedOrder || lastCompletedOrder.status !== "MENUNGGU_KONFIRMASI") return;
-        const reason = _d.getElementById('cancel-reason-input').value.trim(); if (!reason) { alert("Isi alasan pembatalan!"); return; }
-        lastCompletedOrder.status = "DIBATALKAN"; lastCompletedOrder.cancelReason = reason; saveLocalCache(); updateLastOrderButton(); closeOrderReceiptModal();
+        if (!lastCompletedOrder || lastCompletedOrder.status !== "MENUNGGU_KONFIRMASI") {
+          alert("Pesanan ini sudah diproses atau dibatalkan.");
+          return;
+        }
+        const reasonInput = _d.getElementById('cancel-reason-input');
+        const reason = reasonInput ? reasonInput.value.trim() : '';
+        if (!reason) {
+          alert("⚠️ Harap isi alasan pembatalan terlebih dahulu!");
+          return;
+        }
+        if (!confirm(`Yakin ingin membatalkan pesanan ${lastCompletedOrder.orderId}?`)) return;
+
+        const btnCancel = _d.getElementById('btn-cancel-order');
+        if (btnCancel) {
+          btnCancel.disabled = true;
+          btnCancel.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Membatalkan...`;
+        }
+
+        const cancelTime = new Date().toLocaleString('id-ID');
+        const orderId = lastCompletedOrder.orderId;
+        const targetOrder = ordersQueue.find(o => o.orderId === orderId);
+        const itemsToRestore = (targetOrder && Array.isArray(targetOrder.items))
+          ? targetOrder.items
+          : (Array.isArray(lastCompletedOrder.items) ? lastCompletedOrder.items : []);
+
+        const updatedProductsPayload = [];
+        const newLogsPayload = [];
+        let itemsText = "";
+
+        itemsToRestore.forEach(item => {
+          const prodIndex = products.findIndex(p => p.id === item.id);
+          if (prodIndex !== -1) {
+            products[prodIndex].stock += Number(item.qty) || 0;
+            const sisaStok = products[prodIndex].stock;
+            updatedProductsPayload.push({ id: item.id, stock: sisaStok });
+            const logEntry = {
+              time: cancelTime,
+              productName: item.name,
+              type: "MASUK",
+              qty: Number(item.qty) || 0,
+              endingStock: sisaStok,
+              note: `Batal Order ${orderId} oleh Pemesan (${reason})`
+            };
+            inventoryLogs.unshift(logEntry);
+            newLogsPayload.push(logEntry);
+          }
+          itemsText += `• **${item.name}** (${item.qty}x) — ${formatRupiah((Number(item.price) || 0) * (Number(item.qty) || 0))}\n`;
+        });
+
+        if (targetOrder) {
+          targetOrder.status = "DIBATALKAN";
+          targetOrder.cancelReason = reason;
+          targetOrder.confirmedAt = cancelTime;
+          targetOrder.confirmedBy = "PEMESAN";
+        }
+        lastCompletedOrder.status = "DIBATALKAN";
+        lastCompletedOrder.cancelReason = reason;
+        lastCompletedOrder.confirmedAt = cancelTime;
+        lastCompletedOrder.confirmedBy = "PEMESAN";
+
+        saveLocalCache();
+        updateLastOrderButton();
+        renderProducts();
+        if (!_d.getElementById('admin-dashboard').classList.contains('hidden')) {
+          renderAdminData();
+        } else {
+          updatePendingOrderBadges();
+        }
+
+        await pushToSpreadsheet({
+          action: "cancel_order",
+          orderId: orderId,
+          status: "DIBATALKAN",
+          cancelReason: reason,
+          confirmedAt: cancelTime,
+          confirmedBy: "PEMESAN",
+          updatedProducts: updatedProductsPayload,
+          newLogs: newLogsPayload
+        });
+
+        await sendToDiscord({
+          title: `🚫 PESANAN DIBATALKAN OLEH PEMESAN (${orderId})`,
+          color: 15548997,
+          fields: [
+            { name: "👤 Pemesan", value: `${lastCompletedOrder.custName} (${lastCompletedOrder.custPhone})`, inline: true },
+            { name: "👤 PJ BRANGKAS", value: lastCompletedOrder.custPayment || "-", inline: true },
+            { name: "📦 Barang (Stok Dikembalikan)", value: itemsText || "-", inline: false },
+            { name: "💰 Total Dibatalkan", value: formatRupiah(lastCompletedOrder.grandTotal), inline: true },
+            { name: "📝 Alasan Batal", value: reason, inline: true }
+          ],
+          footer: { text: `Dibatalkan pada: ${cancelTime} • ${STORE_CONFIG.storeName}` }
+        }, STORE_CONFIG.discordCancelWebhookUrl);
+
+        if (reasonInput) reasonInput.value = '';
+        if (btnCancel) {
+          btnCancel.disabled = false;
+          btnCancel.innerHTML = `<i class="fas fa-ban"></i> <span>Batalkan Pesanan &amp; Kembalikan Stok</span>`;
+        }
+        closeOrderReceiptModal();
+        alert(`✅ Pesanan ${orderId} berhasil dibatalkan.\nStok barang telah dikembalikan otomatis dan pesanan sudah hilang dari antrian konfirmasi Admin.`);
       };
 
       _w.adminConfirmOrder = async function(orderId) {
-        const idx = ordersQueue.findIndex(o => o.orderId === orderId); if (idx === -1) return; const orderObj = ordersQueue[idx];
-        if (!confirm(`Konfirmasi Pesanan ${orderObj.orderId}?`)) return;
-        const confirmTime = new Date().toLocaleString('id-ID'), prevSummary = calculateFinanceSummary(), updatedSummary = updateLocalFinanceSummary("MASUK", orderObj.grandTotal);
-        const financeEntry = { time: confirmTime, type: "MASUK", amount: Number(orderObj.grandTotal), endingBalance: updatedSummary.balance, pj: orderObj.custPayment, note: `Penjualan ${orderObj.orderId} - ${orderObj.custName}` };
-        financeLogs.unshift(financeEntry); orderObj.status = "TERKONFIRMASI"; orderObj.confirmedAt = confirmTime; saveLocalCache(); renderAdminData();
-        await pushToSpreadsheet({ action: "confirm_order", orderId: orderObj.orderId, status: "TERKONFIRMASI", confirmedAt: confirmTime, confirmedBy: orderObj.custPayment, newFinanceLogs: [financeEntry] });
-        alert(`✅ Pesanan ${orderObj.orderId} dikonfirmasi!`);
+        const idx = ordersQueue.findIndex(o => o.orderId === orderId);
+        if (idx === -1) return;
+        const orderObj = ordersQueue[idx];
+
+        if (orderObj.status !== "MENUNGGU_KONFIRMASI") {
+          alert(`Pesanan ${orderObj.orderId} sudah diproses atau dibatalkan oleh pemesan.`);
+          renderAdminOrders();
+          return;
+        }
+
+        const itemSummary = (Array.isArray(orderObj.items) && orderObj.items.length > 0)
+          ? orderObj.items.map(it => `- ${it.name} (${it.qty}x) = ${formatRupiah(it.price * it.qty)}`).join('\n')
+          : '- (Tidak ada rincian item)';
+
+        if (!confirm(
+          `Konfirmasi Pesanan ${orderObj.orderId}?\n\n` +
+          `Pemesan: ${orderObj.custName} (${orderObj.custPhone})\n` +
+          `PJ Brangkas: ${orderObj.custPayment}\n\n` +
+          `Rincian Barang:\n${itemSummary}\n\n` +
+          `Total Masuk Kas Utama: +${formatRupiah(orderObj.grandTotal)}`
+        )) return;
+
+        const btn = _d.getElementById(`btn-confirm-ord-${orderId}`);
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Memproses...`;
+        }
+
+        const confirmTime = new Date().toLocaleString('id-ID');
+        const prevSummary = calculateFinanceSummary();
+        const updatedSummary = updateLocalFinanceSummary("MASUK", orderObj.grandTotal);
+        const financeEntry = {
+          time: confirmTime,
+          type: "MASUK",
+          amount: Number(orderObj.grandTotal),
+          endingBalance: updatedSummary.balance,
+          pj: orderObj.custPayment,
+          note: `Penjualan ${orderObj.orderId} - ${orderObj.custName} (${(orderObj.items || []).map(i => `${i.name} x${i.qty}`).join(', ')})`
+        };
+
+        financeLogs.unshift(financeEntry);
+        orderObj.status = "TERKONFIRMASI";
+        orderObj.confirmedAt = confirmTime;
+        orderObj.confirmedBy = orderObj.custPayment;
+        saveLocalCache();
+        updateLastOrderButton();
+        renderAdminData();
+
+        await pushToSpreadsheet({
+          action: "confirm_order",
+          orderId: orderObj.orderId,
+          status: "TERKONFIRMASI",
+          confirmedAt: confirmTime,
+          confirmedBy: orderObj.custPayment,
+          newFinanceLogs: [financeEntry]
+        });
+
+        await sendFinanceDiscordReport({
+          type: "MASUK",
+          title: `💵 KAS UTAMA MASUK — KONFIRMASI PESANAN (${orderObj.orderId})`,
+          sourceCategory: "Konfirmasi Pesanan Toko",
+          pj: orderObj.custPayment,
+          amount: Number(orderObj.grandTotal),
+          prevBalance: prevSummary.balance,
+          newBalance: updatedSummary.balance,
+          extraFields: [
+            { name: "👤 Pemesan", value: `${orderObj.custName} (${orderObj.custPhone})`, inline: true },
+            { name: "📦 Rincian Barang", value: (orderObj.items || []).map(i => `• ${i.name} x${i.qty}`).join('\n') || "-", inline: false }
+          ],
+          note: `Penjualan toko ${orderObj.orderId} dikonfirmasi. Catatan pembeli: ${orderObj.custNote || '-'}`
+        });
+
+        alert(`✅ Pesanan ${orderObj.orderId} dikonfirmasi!\nDana +${formatRupiah(orderObj.grandTotal)} telah masuk ke Kas Utama.`);
       };
 
       _w.adminRejectOrder = async function(orderId) {
-        const idx = ordersQueue.findIndex(o => o.orderId === orderId); if (idx === -1) return; const orderObj = ordersQueue[idx];
-        const reason = prompt(`Alasan penolakan:`, "Ditolak Admin"); if (reason === null) return;
-        orderObj.status = "DIBATALKAN"; orderObj.cancelReason = reason; saveLocalCache(); renderAdminData();
+        const idx = ordersQueue.findIndex(o => o.orderId === orderId);
+        if (idx === -1) return;
+        const orderObj = ordersQueue[idx];
+
+        if (orderObj.status !== "MENUNGGU_KONFIRMASI") {
+          renderAdminOrders();
+          return;
+        }
+
+        const reason = prompt(`Alasan penolakan pesanan ${orderObj.orderId} (${orderObj.custName}):`, "Ditolak Admin");
+        if (reason === null) return;
+
+        const rejectTime = new Date().toLocaleString('id-ID');
+        const updatedProductsPayload = [];
+        const newLogsPayload = [];
+
+        (orderObj.items || []).forEach(item => {
+          const prodIndex = products.findIndex(p => p.id === item.id);
+          if (prodIndex !== -1) {
+            products[prodIndex].stock += Number(item.qty) || 0;
+            const sisaStok = products[prodIndex].stock;
+            updatedProductsPayload.push({ id: item.id, stock: sisaStok });
+            const logEntry = {
+              time: rejectTime,
+              productName: item.name,
+              type: "MASUK",
+              qty: Number(item.qty) || 0,
+              endingStock: sisaStok,
+              note: `Tolak Order ${orderId} oleh Admin (${reason.trim() || 'Ditolak Admin'})`
+            };
+            inventoryLogs.unshift(logEntry);
+            newLogsPayload.push(logEntry);
+          }
+        });
+
+        orderObj.status = "DIBATALKAN";
+        orderObj.cancelReason = reason.trim() || "Ditolak Admin";
+        orderObj.confirmedAt = rejectTime;
+        orderObj.confirmedBy = "ADMIN";
+
+        saveLocalCache();
+        updateLastOrderButton();
+        renderProducts();
+        renderAdminData();
+
+        await pushToSpreadsheet({
+          action: "cancel_order",
+          orderId: orderObj.orderId,
+          status: "DIBATALKAN",
+          cancelReason: orderObj.cancelReason,
+          confirmedAt: rejectTime,
+          confirmedBy: "ADMIN",
+          updatedProducts: updatedProductsPayload,
+          newLogs: newLogsPayload
+        });
+
+        alert(`❌ Pesanan ${orderObj.orderId} ditolak & stok barang telah dikembalikan.`);
       };
 
       function renderAdminOrders() {
         updatePendingOrderBadges();
-        const pendingContainer = _d.getElementById('admin-pending-orders-list'), processedTable = _d.getElementById('admin-processed-orders-table');
+        const pendingContainer = _d.getElementById('admin-pending-orders-list'),
+              processedTable = _d.getElementById('admin-processed-orders-table');
         if (!pendingContainer || !processedTable) return;
-        const pendingOrders = ordersQueue.filter(o => o.status === "MENUNGGU_KONFIRMASI"), processedOrders = ordersQueue.filter(o => o.status !== "MENUNGGU_KONFIRMASI");
-        pendingContainer.innerHTML = pendingOrders.length === 0 ? `<div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed text-slate-400"><p class="text-xs">Semua pesanan sudah dikonfirmasi.</p></div>` : pendingOrders.map(o => `<div class="bg-white border border-amber-200 rounded-xl p-4 flex justify-between gap-4"><div><span class="font-mono text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">${o.orderId}</span> <span class="font-bold text-sm">${o.custName}</span><p class="text-xs text-slate-600 mt-1">${formatRupiah(o.grandTotal)}</p></div><div class="flex items-center gap-2"><button onclick="adminRejectOrder('${o.orderId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Tolak</button><button onclick="adminConfirmOrder('${o.orderId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">Konfirmasi</button></div></div>`).join('');
-        const filteredOrders = filterHistoryList(processedOrders, 'orders', o => `${o.orderId} ${o.custName} ${o.status}`, o => o.confirmedAt || o.orderTime);
+
+        const pendingOrders = ordersQueue.filter(o => o.status === "MENUNGGU_KONFIRMASI"),
+              processedOrders = ordersQueue.filter(o => o.status !== "MENUNGGU_KONFIRMASI");
+
+        pendingContainer.innerHTML = pendingOrders.length === 0
+          ? `<div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400">
+               <i class="fas fa-check-circle text-2xl mb-1.5 text-emerald-500"></i>
+               <p class="text-xs font-medium">Semua pesanan sudah dikonfirmasi / tidak ada antrian baru.</p>
+             </div>`
+          : pendingOrders.map(o => {
+              const items = Array.isArray(o.items) ? o.items : [];
+              const itemsHtml = items.length > 0
+                ? items.map(it => {
+                    const subtotal = (Number(it.price) || 0) * (Number(it.qty) || 0);
+                    return `
+                      <div class="flex items-center justify-between text-xs py-1 border-b border-amber-100 last:border-b-0">
+                        <span class="text-slate-700 font-medium">
+                          <i class="fas fa-box text-amber-500 mr-1.5 text-[10px]"></i>
+                          <strong>${it.name}</strong> &times; ${it.qty}
+                          <span class="text-slate-400 font-normal ml-1">(${formatRupiah(it.price)}/pcs)</span>
+                        </span>
+                        <span class="font-bold text-slate-800 whitespace-nowrap">${formatRupiah(subtotal)}</span>
+                      </div>`;
+                  }).join('')
+                : `<p class="text-xs text-slate-400 italic">Tidak ada rincian barang.</p>`;
+
+              return `
+                <div class="bg-white border border-amber-200 rounded-xl p-4 shadow-xs flex flex-col md:flex-row justify-between gap-4">
+                  <div class="space-y-2 flex-grow">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-mono text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">${o.orderId}</span>
+                      <span class="font-bold text-sm text-slate-800"><i class="fas fa-user text-amber-600 mr-1"></i>${o.custName}</span>
+                      <span class="text-xs text-slate-500">(${o.custPhone || '-'})</span>
+                      <span class="text-[11px] font-semibold bg-slate-800 text-white px-2 py-0.5 rounded">PJ: ${o.custPayment || '-'}</span>
+                    </div>
+
+                    <div class="bg-amber-50/60 border border-amber-100 rounded-lg px-3 py-2">
+                      <p class="text-[10px] font-bold uppercase tracking-wider text-amber-800 mb-1">Detail Barang Pesanan</p>
+                      ${itemsHtml}
+                    </div>
+
+                    <p class="text-[11px] text-slate-500">
+                      <i class="far fa-clock mr-1"></i>${o.orderTime || '-'}
+                      ${o.custNote && o.custNote !== '-' ? ` • Catatan: <strong class="text-slate-700">${o.custNote}</strong>` : ''}
+                    </p>
+                  </div>
+
+                  <div class="flex flex-col sm:flex-row md:flex-col justify-between items-start sm:items-center md:items-end gap-3 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 shrink-0 min-w-[190px]">
+                    <div class="md:text-right">
+                      <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Total Harga Pesanan</span>
+                      <span class="text-lg font-bold text-amber-600">${formatRupiah(o.grandTotal)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <button onclick="adminRejectOrder('${o.orderId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+                        <i class="fas fa-times mr-1"></i> Tolak
+                      </button>
+                      <button id="btn-confirm-ord-${o.orderId}" onclick="adminConfirmOrder('${o.orderId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition flex items-center gap-1.5">
+                        <i class="fas fa-check-circle"></i> Konfirmasi &amp; Masuk Kas
+                      </button>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('');
+
+        const filteredOrders = filterHistoryList(
+          processedOrders,
+          'orders',
+          o => `${o.orderId} ${o.custName} ${o.custPayment || ''} ${o.status} ${o.cancelReason || ''}`,
+          o => o.confirmedAt || o.orderTime
+        );
         const pgOrders = getPaginatedSlice(filteredOrders, 'orders');
-        processedTable.innerHTML = filteredOrders.length === 0 ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Tidak ada riwayat pesanan.</td></tr>` : pgOrders.slice.map(o => `<tr><td class="p-3 font-mono text-xs font-bold">${o.orderId}</td><td class="p-3 text-xs">${o.custName}</td><td class="p-3 text-xs">${o.custPayment}</td><td class="p-3 text-right font-bold text-xs">${formatRupiah(o.grandTotal)}</td><td class="p-3 text-center text-xs font-bold">${o.status}</td><td class="p-3 text-xs">${o.confirmedAt || o.orderTime}</td></tr>`).join('');
+
+        processedTable.innerHTML = filteredOrders.length === 0
+          ? `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Tidak ada riwayat pesanan.</td></tr>`
+          : pgOrders.slice.map(o => {
+              const isConfirmed = o.status === "TERKONFIRMASI";
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="p-3 font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${o.orderId}</td>
+                  <td class="p-3 text-xs font-semibold text-slate-800">${o.custName}</td>
+                  <td class="p-3 text-xs text-slate-600">${o.custPayment || '-'}</td>
+                  <td class="p-3 text-right font-bold text-xs ${isConfirmed ? 'text-emerald-600' : 'text-slate-400 line-through'} whitespace-nowrap">${formatRupiah(o.grandTotal)}</td>
+                  <td class="p-3 text-center whitespace-nowrap">
+                    ${isConfirmed
+                      ? `<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-xs font-bold">TERKONFIRMASI</span>`
+                      : `<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-xs font-bold">DIBATALKAN</span>`}
+                  </td>
+                  <td class="p-3 text-xs text-slate-500">
+                    ${o.confirmedAt || o.orderTime}
+                    ${!isConfirmed && o.cancelReason ? `<br><span class="text-rose-600 text-[10px]">Alasan: ${o.cancelReason} (${o.confirmedBy || 'PEMESAN'})</span>` : ''}
+                  </td>
+                </tr>`;
+            }).join('');
+
         renderPaginationControls('pag-orders', 'orders', pgOrders.totalItems, pgOrders.totalPages, pgOrders.currentPage, 'orders');
       }
 
