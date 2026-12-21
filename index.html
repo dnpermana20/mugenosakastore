@@ -1694,7 +1694,7 @@
         return s;
       }
 
-      const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+      const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
       let idleCheckInterval = null, activityListenersBound = false, lastActivityWrite = 0;
 
       function recordUserActivity(forceWrite = false) {
@@ -1718,7 +1718,7 @@
         currentUser = null; isAdminAuthenticated = false; isProfilePasswordVisible = false; cart = [];
         localStorage.removeItem('mugen_login_time'); localStorage.removeItem('mugen_last_activity');
         updateCartBadge(); saveLocalCache(); closeProfileModal(); closeEditUserModal(); closeEditProductModal(); toggleCart(false); closeWorkerModal(); closeOrderReceiptModal(); closeAdminModal();
-        alert("Anda otomatis keluar karena tidak ada aktivitas selama 5 menit. Silakan login ulang.");
+        alert("Anda otomatis keluar karena tidak ada aktivitas selama 10 menit. Silakan login ulang.");
       }
 
       function startSessionTimer() {
